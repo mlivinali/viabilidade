@@ -162,6 +162,15 @@ export interface PlanoPagamento {
   /** Meses depois do fim da obra em que ocorre o repasse (financiamento do comprador). */
   repasseMesesAposObra: number;
   contagemIntermediarias: ContagemIntermediarias;
+  /** Comissão automática das vendas feitas neste plano. */
+  comissao?: ComissaoPlano;
+}
+
+export interface ComissaoPlano {
+  /** Fração do valor vendido (líquido de distrato). */
+  pct: number;
+  /** VENDA: paga no mês da venda. RECEBIMENTO: acompanha o recebimento da linha. */
+  forma: 'VENDA' | 'RECEBIMENTO';
 }
 
 export interface VendaPersonalizada {
@@ -216,14 +225,47 @@ export interface Despesas {
   marketingPct: number;
   marketingBase: BaseVgv;
   marketingDistribuicao: MapaMensal;
-  /** Comissão + premiação de vendas, sobre a receita líquida recebida no mês. */
+  /**
+   * Comissão geral sobre a receita recebida no mês (forma da planilha). Use 0 quando a comissão
+   * estiver definida nos planos de pagamento ou em extras.
+   */
   comissaoPct: number;
-  taxaIncorporacao: {
-    pct: number;
-    base: BaseVgv;
-    mesInicio: number;
-    mesFim: number;
-  };
+  comissoesExtras?: ComissaoExtra[];
+  taxaIncorporacao: TaxaIncorporacao;
+}
+
+/**
+ * Comissões e premiações adicionais.
+ * - VSO: fração das vendas, no mês da venda.
+ * - INTEGRAL: fração das vendas, paga `deslocamentoMeses` depois da venda.
+ * - PARCIAL: fração do recebimento, acompanhando o recebimento.
+ * - LIVRE: valores em R$ lançados nos meses informados.
+ */
+export type ComissaoExtra =
+  | { nome: string; forma: 'VSO' | 'PARCIAL'; pct: number }
+  | { nome: string; forma: 'INTEGRAL'; pct: number; deslocamentoMeses: number }
+  | { nome: string; forma: 'LIVRE'; lancamentos: MapaMensal };
+
+/**
+ * Taxa de incorporação = pct × base.
+ * - LINEAR (padrão): rateada igualmente entre mesInicio e mesFim.
+ * - PCT_RECEITA: paga na proporção da receita recebida.
+ * - VERBAS: verbas com cronograma próprio; o saldo não comprometido é rateado linearmente entre mesInicio e mesFim.
+ */
+export interface TaxaIncorporacao {
+  pct: number;
+  base: BaseVgv;
+  mesInicio: number;
+  mesFim: number;
+  forma?: 'LINEAR' | 'PCT_RECEITA' | 'VERBAS';
+  verbas?: VerbaCronograma[];
+}
+
+export interface VerbaCronograma {
+  nome: string;
+  valor: number;
+  mesInicio: number;
+  nParcelas: number;
 }
 
 export interface LinhaImposto {

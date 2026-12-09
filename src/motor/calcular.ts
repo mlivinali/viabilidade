@@ -3,10 +3,11 @@ import { calcularMix, calcularObra, calcularTerrenos, valorPermutaFinanceira, ty
 import { migrar } from './migrar';
 import { calcularVendas, resolverVelocidade, type ResultadoVendas } from './vendas';
 import { mirr, paybackDefinitivo, paybackSimples, taxaMensal, tir, vpl } from './indicadores';
+import { calcularDespesas } from './despesas';
 import { calcularFinanciamento, calcularInvestidores, mesQuitacaoPadrao } from './financiamento';
 import { acumulado, deMapa, lancar, soma, somar, ultimoMesMapa, zeros, type Vetor } from './vetor';
 
-export const VERSAO_MOTOR = '0.3.0';
+export const VERSAO_MOTOR = '0.4.0';
 
 export type NivelRessalva = 'IMPEDITIVA' | 'OBSERVACAO';
 export interface Ressalva {
@@ -124,6 +125,14 @@ function horizonte(e: Estudo): number {
     }),
     ultimoMesMapa(e.despesas.marketingDistribuicao),
     e.despesas.taxaIncorporacao.mesFim,
+    ...(e.despesas.taxaIncorporacao.verbas ?? []).map((v) => v.mesInicio + Math.max(1, v.nParcelas) - 1),
+    ...(e.despesas.comissoesExtras ?? []).map((x) =>
+      x.forma === 'LIVRE'
+        ? ultimoMesMapa(x.lancamentos)
+        : x.forma === 'INTEGRAL'
+          ? Math.max(0, ...e.vendas.linhas.map((l) => ultimoMesMapa(resolverVelocidade(e, l.velocidade).vendasPct))) + x.deslocamentoMeses
+          : 0,
+    ),
     ...e.terrenos.map((t) => Math.max(t.pagamento.mesEntrada, t.pagamento.nParcelas > 0 ? t.pagamento.mesPrimeiraParcela + t.pagamento.nParcelas - 1 : 0)),
     ...e.vendas.personalizadas.map((x) => ultimoMesMapa(x.recebimento)),
     ...(e.investidores ?? []).map((i) => i.mesPrimeiroPagamento + Math.max(1, i.nParcelas) - 1),
@@ -148,15 +157,14 @@ export function calcular(doc: Estudo | unknown): Resultado {
   const terrenoFluxo = somar(terreno.fluxo, permutaFinanceira);
 
   // ---------------- despesas comerciais e taxas
-  const d = e.despesas;
-  const base = (b: 'VGV_BRUTO' | 'VGV_LIQUIDO') => (b === 'VGV_BRUTO' ? mix.vgvBruto : mix.vgvLiquido);
-  const marketingTotal = d.marketingPct * base(d.marketingBase);
-  const marketing = deMapa(d.marketingDistribuicao, H).map((f) => f * marketingTotal);
-  const comissao = vendas.receita.map((r) => r * d.comissaoPct);
-  const ti = d.taxaIncorporacao;
-  const taxaIncorporacao = zeros(H);
-  const nTi = ti.mesFim - ti.mesInicio + 1;
-  if (nTi >= 1) for (let m = ti.mesInicio; m <= ti.mesFim; m++) lancar(taxaIncorporacao, m, (ti.pct * base(ti.base)) / nTi);
+  const desp = calcularDespesas(e, mix, vendas, H);
+  const { marketing, comissao, taxaIncorporacao } = desp;
+  if (desp.taxaIncorporacaoEstouro > 0)
+    ressalvas.push({
+      codigo: 'TAXA_INCORP_ESTOURO',
+      nivel: 'IMPEDITIVA',
+      mensagem: `As verbas da taxa de incorporação superam o previsto em R$ ${desp.taxaIncorporacaoEstouro.toFixed(2)}.`,
+    });
 
   const aliq = (g: 'RECEITA' | 'LUCRO') => e.impostos.filter((i) => i.grupo === g).reduce((a, i) => a + i.aliquota, 0);
   const impostosReceita = vendas.receita.map((r) => r * aliq('RECEITA'));
