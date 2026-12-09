@@ -249,3 +249,34 @@ details.ferramentas[open] > summary { margin-bottom: 14px; }
   .veredito { grid-template-columns: 1fr; }
 }
 .trilha .botao { background: #fff; color: var(--marinho); border-color: var(--borda); }
+/* linha do tempo */
+.tempo-faixas { position: relative; height: 30px; background: var(--borda-2); border-radius: 6px; }
+.tempo-faixa { position: absolute; top: 0; bottom: 0; border-radius: 6px; display: flex; align-items: center; padding: 0 8px; overflow: hidden; }
+.tempo-faixa span { font-size: 12px; font-weight: 600; color: #fff; white-space: nowrap; }
+.tempo-regua { position: relative; height: 12px; }
+.tempo-pino { position: absolute; top: 0; width: 2px; height: 12px; background: var(--marinho); transform: translateX(-1px); }
+.tempo-marcos { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-top: 6px; }
+.tempo-marco { border-left: 2px solid var(--marinho); padding: 2px 0 2px 10px; display: flex; flex-direction: column; }
+.tempo-marco small { font-size: 12px; color: var(--texto-2); font-weight: 600; }
+.tempo-marco b { font-size: 16px; color: var(--marinho); }
+.tempo-marco span { font-size: 12px; color: var(--texto-2); }
+.como { font-size: 12px; color: var(--texto-3); margin-top: 2px; }
+.numeros.secundarios.oito { grid-template-columns: repeat(4, 1fr); }
+.composicao-grupo { font-size: 12px; color: var(--texto-2); }
+.indicadores-v2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.indicador { border: 1px solid var(--borda); border-radius: 10px; padding: 14px 16px; }
+.indicador header { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.indicador h3 { margin: 0; font-size: 14px; color: var(--marinho); }
+.indicador .valor { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.indicador .valor.bom { color: var(--bom); } .indicador .valor.ruim { color: var(--critico); }
+.indicador p { margin: 6px 0 0; font-size: 13px; color: #343a4f; line-height: 1.5; }
+.indicador .formula { font-family: ui-monospace, Consolas, monospace; font-size: 12px; background: var(--fundo); border-radius: 6px; padding: 6px 8px; margin-top: 8px; color: var(--texto); }
+.linhas-v2 tr.grupo-linha td { background: #f4f5f9; font-weight: 700; color: var(--marinho); cursor: pointer; }
+.linhas-v2 tr.filha td.nome { padding-left: 28px; }
+@media (max-width: 1100px) { .indicadores-v2 { grid-template-columns: 1fr; } }
+.linhas-v2 tfoot tr.realizado td { font-weight: 500; color: var(--texto-2); border-top: 0; }
+.linhas-v2 { font-size: 13px; }
+.linhas-v2 td, .linhas-v2 th { padding: 8px 7px; white-space: nowrap; }
+.linhas-v2 td.nome, .linhas-v2 tr.grupo-linha td:first-child { white-space: normal; min-width: 300px; }
+.linhas-v2 tr.editor > td { white-space: normal; }
+.linhas-v2 tfoot tr.realizado td { white-space: normal; }

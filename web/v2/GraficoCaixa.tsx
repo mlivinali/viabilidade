@@ -16,7 +16,7 @@ export function GraficoCaixa({ r, e }: { r: Resultado; e: Estudo }) {
   const [hover, setHover] = useState<number | null>(null);
   const temInvestidor = r.fluxo.investidorAporte.some((x) => Math.abs(x) > 0.5);
   const series = temInvestidor ? SERIES : [{ ...SERIES[1], nome: 'Caixa acumulado' }];
-  const W = 960, H = 300, ml = 64, mr = 132, mt = 26, mb = 30;
+  const W = 960, H = 320, ml = 64, mr = 132, mt = 44, mb = 30;
   const n = r.fluxo.meses;
   const valores = series.flatMap((s) => r.fluxo[s.chave]);
   const min = Math.min(0, ...valores), max = Math.max(0, ...valores);
@@ -37,10 +37,17 @@ export function GraficoCaixa({ r, e }: { r: Resultado; e: Estudo }) {
   const inicioObra = e.obra.mesInicio;
   const fimObra = r.obra.mesFim;
   const pior = r.indicadores.mesExposicaoMaxima;
+  const lanc = r.vendas.vendasLiquidas.findIndex((v) => v > 0.5) + 1;
+  const aporte = r.fluxo.investidorAporte.findIndex((v) => Math.abs(v) > 0.5) + 1;
   const marcos = [
+    ...(lanc > 0 ? [{ mes: lanc, rotulo: `1ª venda · ${rotuloMes(e.mesBase, lanc)}` }] : []),
+    ...(aporte > 0 ? [{ mes: aporte, rotulo: `1º aporte · ${rotuloMes(e.mesBase, aporte)}` }] : []),
     { mes: inicioObra, rotulo: `início da obra · ${rotuloMes(e.mesBase, inicioObra)}` },
     { mes: fimObra, rotulo: `entrega · ${rotuloMes(e.mesBase, fimObra)}` },
-  ].filter((m) => m.mes >= 1 && m.mes <= n);
+    ...(r.indicadores.paybackDefinitivo ? [{ mes: r.indicadores.paybackDefinitivo, rotulo: `payback · ${rotuloMes(e.mesBase, r.indicadores.paybackDefinitivo)}` }] : []),
+  ]
+    .filter((m) => m.mes >= 1 && m.mes <= n)
+    .sort((a, b) => a.mes - b.mes);
   const principal = series[series.length - 1];
   const fins = series.map((s) => ({ ...s, yv: y(r.fluxo[s.chave][n - 1]) }));
   if (fins.length === 2 && Math.abs(fins[0].yv - fins[1].yv) < 16) {
@@ -76,8 +83,8 @@ export function GraficoCaixa({ r, e }: { r: Resultado; e: Estudo }) {
         ))}
         {marcos.map((m, k) => (
           <g key={m.rotulo}>
-            <line x1={x(m.mes)} x2={x(m.mes)} y1={mt - 4} y2={H - mb} className="marco" />
-            <text x={x(m.mes) + 4} y={mt - 10 + k * 0} className="marco-rotulo" textAnchor={k === marcos.length - 1 && x(m.mes) > W - mr - 60 ? 'end' : 'start'}>
+            <line x1={x(m.mes)} x2={x(m.mes)} y1={k % 2 ? mt - 4 : mt - 20} y2={H - mb} className="marco" />
+            <text x={x(m.mes) + (x(m.mes) > W - mr - 80 ? -4 : 4)} y={k % 2 ? mt - 8 : mt - 24} className="marco-rotulo" textAnchor={x(m.mes) > W - mr - 80 ? 'end' : 'start'}>
               {m.rotulo}
             </text>
           </g>

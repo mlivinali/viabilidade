@@ -1,9 +1,9 @@
 import type { Resultado } from '../../src/motor/calcular';
 import type { Estudo } from '../../src/motor/tipos';
-import { moeda, pct } from '../formato';
+import { moeda, pct, rotuloMes } from '../formato';
 import { ETAPAS } from './etapas';
 import { Bloco, CabecalhoEtapa, ComoFunciona, Conferencia } from './moldura';
-import { ParaOndeVaiOVgv } from './VisaoGeral';
+import { ComposicaoDoVgv, ParaOndeVaiOVgv } from './VisaoGeral';
 import { textoConclusao } from './vgv';
 
 type Linha = { tipo: 'grupo'; nome: string } | { tipo: 'item' | 'total'; nome: string; valor: number; antesDaReceita?: boolean };
@@ -94,18 +94,26 @@ export function ResultadoEtapa({ r, e }: { r: Resultado; e: Estudo }) {
         </table>
       </Bloco>
 
+      <Bloco n={2} titulo="Indicadores do negócio" subtitulo="O que cada número mede, como é calculado e como ler no caso deste estudo.">
+        <Indicadores r={r} e={e} />
+      </Bloco>
+
       <div className="duas-colunas">
-        <Bloco n={2} titulo="Para onde vai o VGV" subtitulo="O mesmo resultado, agrupado pelo destino de cada real vendido.">
+        <Bloco n={3} titulo="Para onde vai o VGV" subtitulo="O mesmo resultado, agrupado pelo destino de cada real vendido.">
           <ParaOndeVaiOVgv r={r} />
         </Bloco>
-        <Bloco n={3} titulo="Leitura do resultado" subtitulo="O que os números dizem, em texto.">
+        <Bloco n={4} titulo="Composição do VGV" subtitulo="De onde vem a receita: o peso de cada tipo de produto.">
+          <ComposicaoDoVgv e={e} r={r} />
+        </Bloco>
+      </div>
+
+      <Bloco n={5} titulo="Leitura do resultado" subtitulo="O que os números dizem, em texto.">
           <div className="leitura">
             {textoConclusao(r, e).map((t) => (
               <p key={t}>{t}</p>
             ))}
           </div>
-        </Bloco>
-      </div>
+      </Bloco>
 
       <Conferencia
         itens={[
@@ -122,5 +130,85 @@ export function ResultadoEtapa({ r, e }: { r: Resultado; e: Estudo }) {
         ]}
       />
     </>
+  );
+}
+
+function Indicadores({ r, e }: { r: Resultado; e: Estudo }) {
+  const i = r.indicadores;
+  const d = r.dre;
+  const tma = e.tmaAa;
+  const cards: { titulo: string; valor: string; tom?: 'bom' | 'ruim'; oque: string; formula: string; leitura: string }[] = [
+    {
+      titulo: 'VPL (valor presente líquido)',
+      valor: moeda(i.vpl),
+      tom: i.vpl >= 0 ? 'bom' : 'ruim',
+      oque: 'Quanto o negócio vale hoje, depois de pagar o custo de oportunidade do dinheiro (a TMA).',
+      formula: 'VPL = Σ fluxo do mês ÷ (1 + TMA mensal)^mês',
+      leitura:
+        tma <= 0
+          ? 'A TMA está em zero, então o VPL é só a soma do caixa sem desconto. Informe a TMA em Datas e critérios.'
+          : i.vpl >= 0
+            ? `Positivo: o negócio rende mais que ${pct(tma, 1)} ao ano.`
+            : `Negativo: o negócio rende menos que ${pct(tma, 1)} ao ano.`,
+    },
+    {
+      titulo: 'TIR modificada',
+      valor: i.mirrAa === null ? '—' : `${pct(i.mirrAa, 1)} a.a.`,
+      tom: i.mirrAa === null ? undefined : i.mirrAa >= tma ? 'bom' : 'ruim',
+      oque: 'A taxa de retorno do negócio. O dinheiro que entra é considerado reaplicado à TMA, e o que sai é trazido a valor presente pela TMA, por isso o resultado é sempre um número só.',
+      formula: 'TIR mod. = (VF das entradas ÷ VP das saídas)^(1/(meses − 1)) − 1, anualizada: (1 + mensal)¹² − 1',
+      leitura:
+        i.tirAm !== null && i.mirrAm !== null && i.tirAm > 2 * i.mirrAm
+          ? `A TIR comum dá ${pct((1 + i.tirAm) ** 12 - 1, 0)} ao ano porque o desembolso inicial é pequeno perto do que entra depois; ela supõe reinvestir tudo a essa mesma taxa. Use a modificada.`
+          : `Comparada à TMA de ${pct(tma, 1)} ao ano.`,
+    },
+    {
+      titulo: 'Exposição máxima de caixa',
+      valor: moeda(Math.abs(i.exposicaoMaxima)),
+      oque: 'O pior saldo do caixa acumulado, já com banco e investidores: o dinheiro que a incorporadora precisa ter disponível.',
+      formula: 'mínimo do caixa acumulado (fluxo com banco e investidores)',
+      leitura: `Acontece em ${rotuloMes(e.mesBase, i.mesExposicaoMaxima)} (mês ${i.mesExposicaoMaxima}). Antes de decidir, confira se esse valor cabe no caixa da empresa.`,
+    },
+    {
+      titulo: 'Payback',
+      valor: i.paybackDefinitivo === null ? 'não ocorre' : rotuloMes(e.mesBase, i.paybackDefinitivo),
+      tom: i.paybackDefinitivo === null ? 'ruim' : undefined,
+      oque: 'O mês em que o caixa acumulado fica positivo e não volta mais a ficar negativo.',
+      formula: 'último mês em que o caixa acumulado passa de negativo para positivo',
+      leitura:
+        i.paybackSimples !== null && i.paybackSimples !== i.paybackDefinitivo
+          ? `O caixa chega a ficar positivo antes, no mês ${i.paybackSimples}, mas depois volta a ficar negativo. O payback que vale é o definitivo.`
+          : 'Quanto mais cedo, menor o tempo em que o dinheiro fica preso no negócio.',
+    },
+    {
+      titulo: 'Margem',
+      valor: pct(d.margemReceita, 1),
+      tom: d.margemReceita >= 0 ? 'bom' : 'ruim',
+      oque: 'Quanto do que foi recebido sobra como lucro.',
+      formula: 'margem = lucro líquido ÷ receita líquida',
+      leitura: `Sobre o VGV bruto, a margem é de ${pct(d.margemVgvBruto, 1)}.${e.criterios?.margemMinima ? ` O mínimo definido no estudo é ${pct(e.criterios.margemMinima, 1)}.` : ''}`,
+    },
+    {
+      titulo: 'ROI',
+      valor: pct(i.roi, 1),
+      oque: 'O retorno sobre tudo o que foi gasto no negócio.',
+      formula: 'ROI = lucro líquido ÷ (custos + despesas + impostos sobre o lucro)',
+      leitura: 'Não considera quando o dinheiro sai e entra; para isso, use o VPL e a TIR.',
+    },
+  ];
+  return (
+    <div className="indicadores-v2">
+      {cards.map((c) => (
+        <div key={c.titulo} className="indicador">
+          <header>
+            <h3>{c.titulo}</h3>
+            <span className={`valor ${c.tom ?? ''}`}>{c.valor}</span>
+          </header>
+          <p>{c.oque}</p>
+          <div className="formula">{c.formula}</div>
+          <p>{c.leitura}</p>
+        </div>
+      ))}
+    </div>
   );
 }

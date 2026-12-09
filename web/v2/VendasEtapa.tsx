@@ -6,6 +6,7 @@ import { novoId } from '../entrada/comum';
 import { EditorLinha, planoPadrao, VendasExtras } from '../entrada/Vendas';
 import { inteiro, moeda, pct, rotuloMes } from '../formato';
 import { ETAPAS } from './etapas';
+import { familia } from './VisaoGeral';
 import { Ajuda, Bloco, CabecalhoEtapa, ComoFunciona, Conferencia, type ItemConferencia } from './moldura';
 
 const n = (x: number) => (Math.abs(x) < 1e-9 ? 0 : x);
@@ -40,7 +41,7 @@ function periodoDeVendas(v: Velocidade | undefined, mesBase: string): string {
     .filter((m) => v.vendasPct[m]);
   if (!meses.length) return 'sem vendas';
   const a = Math.min(...meses), b = Math.max(...meses);
-  return a === b ? `tudo em ${rotuloMes(mesBase, a)}` : `${rotuloMes(mesBase, a)} a ${rotuloMes(mesBase, b)} (${b - a + 1} meses)`;
+  return a === b ? rotuloMes(mesBase, a) : `${rotuloMes(mesBase, a)}–${rotuloMes(mesBase, b)} · ${b - a + 1}m`;
 }
 
 const CORES = { entrada: 'var(--serie-terracota)', parcelas: 'var(--serie-azul)', repasse: 'var(--serie-verde)' };
@@ -145,8 +146,85 @@ function GraficoRecebimento({ r, e }: { r: Resultado; e: Estudo }) {
   );
 }
 
+/** Ritmo de vendas: % acumulado do VGV à venda já vendido, mês a mês. */
+function GraficoRitmo({ r, e }: { r: Resultado; e: Estudo }) {
+  const [hover, setHover] = useState<number | null>(null);
+  const vend = r.vendas.vendasLiquidas;
+  const total = soma(vend) || 1;
+  const acum: number[] = [];
+  vend.reduce((a, x, k) => ((acum[k] = (a + x) / total), a + x), 0);
+  const n = vend.length;
+  const W = 960, H = 220, ml = 48, mr = 20, mt = 30, mb = 28;
+  const larg = W - ml - mr;
+  const x = (m: number) => ml + ((m - 1) / Math.max(1, n - 1)) * larg;
+  const y = (v: number) => mt + (1 - v) * (H - mt - mb);
+  const mesPct = (p: number) => acum.findIndex((v) => v >= p - 1e-9) + 1;
+  const m50 = mesPct(0.5), m100 = mesPct(1);
+  const fim = r.obra.mesFim;
+  const ateEntrega = acum[Math.min(fim, n) - 1] ?? 0;
+  const ticksX = Array.from({ length: n }, (_, i) => i + 1).filter((m) => m === 1 || (m - 1) % 12 === 0);
+  return (
+    <figure className="grafico-v2">
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Percentual vendido acumulado" onMouseLeave={() => setHover(null)}>
+        {[0, 0.25, 0.5, 0.75, 1].map((t) => (
+          <g key={t}>
+            <line x1={ml} x2={W - mr} y1={y(t)} y2={y(t)} className={t === 0 ? 'eixo-zero' : 'grade-linha'} />
+            <text x={ml - 8} y={y(t) + 4} textAnchor="end" className="tick">
+              {t * 100}%
+            </text>
+          </g>
+        ))}
+        {ticksX.map((m) => (
+          <text key={m} x={x(m)} y={H - 8} textAnchor="middle" className="tick">
+            {rotuloMes(e.mesBase, m)}
+          </text>
+        ))}
+        {fim <= n && (
+          <g>
+            <line x1={x(fim)} x2={x(fim)} y1={mt - 6} y2={H - mb} className="marco" />
+            <text x={x(fim) - 4} y={mt - 12} textAnchor="end" className="marco-rotulo">
+              entrega · {pct(ateEntrega, 0)} vendido até aqui
+            </text>
+          </g>
+        )}
+        <polyline fill="none" stroke="var(--serie-terracota)" strokeWidth={2} strokeLinejoin="round" points={acum.map((v, i) => `${x(i + 1)},${y(v)}`).join(' ')} />
+        {m50 > 0 && (
+          <g>
+            <circle cx={x(m50)} cy={y(acum[m50 - 1])} r={4.5} fill="var(--serie-terracota)" stroke="#fff" strokeWidth={2} />
+            <text x={x(m50) + 8} y={y(acum[m50 - 1]) + 14} className="pior-rotulo">
+              metade vendida em {rotuloMes(e.mesBase, m50)}
+            </text>
+          </g>
+        )}
+        {m100 > 0 && m100 !== m50 && (
+          <g>
+            <circle cx={x(m100)} cy={y(acum[m100 - 1])} r={4.5} fill="var(--serie-terracota)" stroke="#fff" strokeWidth={2} />
+            <text x={x(m100) + 8} y={y(acum[m100 - 1]) + 16} className="pior-rotulo">
+              tudo vendido em {rotuloMes(e.mesBase, m100)}
+            </text>
+          </g>
+        )}
+        {hover !== null && <line x1={x(hover)} x2={x(hover)} y1={mt} y2={H - mb} className="cursor" />}
+        {acum.map((_, i) => (
+          <rect key={i} x={x(i + 1) - larg / n / 2} width={larg / n} y={mt} height={H - mt - mb} fill="transparent" onMouseEnter={() => setHover(i + 1)} />
+        ))}
+      </svg>
+      {hover !== null && (
+        <div className="dica" style={{ left: `${(x(hover) / W) * 100}%` }}>
+          <b>
+            Mês {hover} · {rotuloMes(e.mesBase, hover)}
+          </b>
+          <div>Vendido no mês: {moeda(vend[hover - 1])}</div>
+          <div>Acumulado: {pct(acum[hover - 1], 1)}</div>
+        </div>
+      )}
+    </figure>
+  );
+}
+
 export function VendasEtapa({ e, set, r }: { e: Estudo; set: (f: (d: Estudo) => void) => void; r: Resultado | null }) {
   const [aberta, setAberta] = useState<number | null>(null);
+  const [fechados, setFechados] = useState<Set<string>>(new Set());
   const planos = e.catalogos?.planos ?? {};
   const velocidades = e.catalogos?.velocidades ?? {};
   const etapa = ETAPAS.find((x) => x.id === 'vendas')!;
@@ -164,6 +242,19 @@ export function VendasEtapa({ e, set, r }: { e: Estudo; set: (f: (d: Estudo) => 
   const fimObra = r.obra.mesFim;
   const recebidoAteEntrega = v.receita.slice(0, fimObra).reduce((a, b) => a + b, 0);
   const tabelaTotal = soma(v.linhas.map((l) => l.vgvTabela));
+  const temPermuta = r.mix.permutaPorValor > 0.5;
+  const qtdLinha = (l: LinhaVenda) => (l.unidades === 'RESTANTE' ? 0 : l.unidades.reduce((a, u) => a + u.quantidade, 0));
+  const familiaDaLinha = (l: LinhaVenda) => {
+    const t = l.unidades === 'RESTANTE' ? undefined : e.mix.find((x) => x.id === (l.unidades as Exclude<LinhaVenda['unidades'], 'RESTANTE'>)[0]?.tipologiaId);
+    return t ? familia(t.nome) : 'Outras';
+  };
+  const grupos: [string, number[]][] = [];
+  e.vendas.linhas.forEach((l, k) => {
+    const g = familiaDaLinha(l);
+    const achado = grupos.find((x) => x[0] === g);
+    if (achado) achado[1].push(k);
+    else grupos.push([g, [k]]);
+  });
 
   const conf: ItemConferencia[] = [
     { rotulo: 'VGV à venda', valor: moeda(aVenda), nota: 'após permuta e descontos' },
@@ -201,7 +292,7 @@ export function VendasEtapa({ e, set, r }: { e: Estudo; set: (f: (d: Estudo) => 
           pelo financiamento do comprador) depois da entrega da obra. É daqui que sai toda a receita do fluxo de caixa.
         </p>
         <p>
-          Unidades dadas em permuta pelo terreno não são vendidas: o valor delas sai do VGV antes de receita, comissão e impostos. Toda unidade restante precisa
+          A linha de cada tipologia mostra o plano em palavras. Linhas com o mesmo tipo de produto aparecem agrupadas, com subtotal. Unidades dadas em permuta pelo terreno não são vendidas: o valor delas sai do VGV antes de receita, comissão e impostos. Toda unidade restante precisa
           estar em alguma linha; a que ficar sem linha vira estoque e não entra no caixa.
         </p>
       </ComoFunciona>
@@ -257,65 +348,108 @@ export function VendasEtapa({ e, set, r }: { e: Estudo; set: (f: (d: Estudo) => 
           <table className="tabela-v2 linhas-v2">
             <thead>
               <tr>
-                <th>Linha</th>
+                <th>Linha · plano de pagamento</th>
                 <th className="dir">Unid.</th>
                 <th className="dir">
-                  Preço de tabela <Ajuda>Unidades × área × R$/m² da tipologia, como no produto.</Ajuda>
+                  Preço/unid. <Ajuda>Preço de tabela de uma unidade: área privativa × R$/m² da tipologia.</Ajuda>
                 </th>
+                <th className="dir">Preço de tabela</th>
                 <th className="dir">Desconto</th>
-                <th className="dir">
-                  Permuta <Ajuda>Parte da permuta por valor (% do VGV ou área) rateada nesta linha, proporcional ao preço.</Ajuda>
-                </th>
+                {temPermuta && <th className="dir">
+                  Permuta <Ajuda>Parte da permuta por valor (% do VGV ou área) rateada nesta linha, proporcional ao preço. Permuta por unidades não aparece aqui: as unidades já saíram do produto.</Ajuda>
+                </th>}
                 <th className="dir">À venda</th>
-                <th>Período de vendas</th>
-                <th className="dir">Vendido</th>
+                <th>
+                  Vendas <Ajuda>Do primeiro ao último mês com venda, pela velocidade da linha.</Ajuda>
+                </th>
+                <th className="dir">
+                  Vendido <Ajuda>Quanto da linha é vendido dentro do estudo, já sem distratos. Precisa fechar 100%; o que faltar vira estoque.</Ajuda>
+                </th>
               </tr>
             </thead>
             <tbody>
-              {e.vendas.linhas.map((l, i) => {
-                const rl = v.linhas[i];
-                const pl = typeof l.plano === 'string' ? planos[l.plano] : l.plano;
-                const vel = typeof l.velocidade === 'string' ? velocidades[l.velocidade] : l.velocidade;
-                const qtd = l.unidades === 'RESTANTE' ? 'restantes' : inteiro(l.unidades.reduce((a, u) => a + u.quantidade, 0));
+              {grupos.map(([g, idxs]) => {
+                const fechado = fechados.has(g);
+                const sub = (f: (rl: (typeof v.linhas)[number]) => number) => idxs.reduce((a, k) => a + (v.linhas[k] ? f(v.linhas[k]) : 0), 0);
+                const unidG = idxs.reduce((a, k) => a + qtdLinha(e.vendas.linhas[k]), 0);
                 return (
-                  <Fragment key={l.id}>
-                    <tr className={`clicavel ${aberta === i ? 'aberta' : ''}`} onClick={() => setAberta(aberta === i ? null : i)}>
-                      <td className="nome">
-                        <span className="seta">{aberta === i ? '▾' : '▸'}</span> {l.nome}
-                        <span className="plano-txt">
-                          {typeof l.plano === 'string' && <span className="tag">{l.plano}</span>}
-                          {pl ? planoEmPalavras(pl) : '?'}
-                        </span>
-                      </td>
-                      <td className="dir">{qtd}</td>
-                      <td className="dir">{rl ? moeda(rl.vgvTabela) : ''}</td>
-                      <td className="dir">{rl && n(rl.desconto) ? `−${moeda(rl.desconto)}` : '—'}</td>
-                      <td className="dir">{rl && n(rl.permutaRateada) ? `−${moeda(rl.permutaRateada)}` : '—'}</td>
-                      <td className="dir forte">{rl ? moeda(rl.vgvAVenda) : ''}</td>
-                      <td className="cinza">{periodoDeVendas(vel, e.mesBase)}</td>
-                      <td className={`dir ${rl && Math.abs(rl.fracaoVendida - 1) > 1e-4 ? 'alerta' : ''}`}>{rl ? pct(rl.fracaoVendida, 0) : ''}</td>
-                    </tr>
-                    {aberta === i && (
-                      <tr className="editor">
-                        <td colSpan={8}>
-                          <div className="editor-cab">
-                            <b>Editar “{l.nome}”</b>
-                            <button
-                              className="link-v2 perigo"
-                              onClick={() => {
-                                if (confirm(`Remover a linha "${l.nome}"?`)) {
-                                  set((d) => void d.vendas.linhas.splice(i, 1));
-                                  setAberta(null);
-                                }
-                              }}
-                            >
-                              remover linha
-                            </button>
-                          </div>
-                          <EditorLinha l={l} setL={(nl) => set((d) => void (d.vendas.linhas[i] = nl))} rl={rl} e={e} planos={planos} velocidades={velocidades} />
+                  <Fragment key={g}>
+                    {idxs.length > 1 && (
+                      <tr
+                        className="grupo-linha"
+                        onClick={() =>
+                          setFechados((f) => {
+                            const nf = new Set(f);
+                            if (nf.has(g)) nf.delete(g);
+                            else nf.add(g);
+                            return nf;
+                          })
+                        }
+                      >
+                        <td>
+                          {fechado ? '▸' : '▾'} {g} <span className="composicao-grupo">· {idxs.length} linhas</span>
                         </td>
+                        <td className="dir">{inteiro(unidG)}</td>
+                        <td></td>
+                        <td className="dir">{moeda(sub((x) => x.vgvTabela))}</td>
+                        <td className="dir">{n(sub((x) => x.desconto)) ? `−${moeda(sub((x) => x.desconto))}` : '—'}</td>
+                        {temPermuta && <td className="dir">{n(sub((x) => x.permutaRateada)) ? `−${moeda(sub((x) => x.permutaRateada))}` : '—'}</td>}
+                        <td className="dir">{moeda(sub((x) => x.vgvAVenda))}</td>
+                        <td></td>
+                        <td></td>
                       </tr>
                     )}
+                    {!fechado &&
+                      idxs.map((i) => {
+                        const l = e.vendas.linhas[i];
+                        const rl = v.linhas[i];
+                        const pl = typeof l.plano === 'string' ? planos[l.plano] : l.plano;
+                        const vel = typeof l.velocidade === 'string' ? velocidades[l.velocidade] : l.velocidade;
+                        const q = qtdLinha(l);
+                        return (
+                          <Fragment key={l.id}>
+                            <tr className={`clicavel ${idxs.length > 1 ? 'filha' : ''} ${aberta === i ? 'aberta' : ''}`} onClick={() => setAberta(aberta === i ? null : i)}>
+                              <td className="nome">
+                                <span className="seta">{aberta === i ? '▾' : '▸'}</span> {l.nome}
+                                <span className="plano-txt">
+                                  {typeof l.plano === 'string' && <span className="tag">{l.plano}</span>}
+                                  {pl ? planoEmPalavras(pl) : '?'}
+                                  {rl && pl && planoEmPalavras(pl).includes('repasse') ? ` (começa em ${rotuloMes(e.mesBase, rl.mesRepasse)})` : ''}
+                                </span>
+                              </td>
+                              <td className="dir">{l.unidades === 'RESTANTE' ? 'restantes' : inteiro(q)}</td>
+                              <td className="dir">{rl && q ? moeda(rl.vgvTabela / q) : '—'}</td>
+                              <td className="dir">{rl ? moeda(rl.vgvTabela) : ''}</td>
+                              <td className="dir">{rl && n(rl.desconto) ? `−${moeda(rl.desconto)}` : '—'}</td>
+                              {temPermuta && <td className="dir">{rl && n(rl.permutaRateada) ? `−${moeda(rl.permutaRateada)}` : '—'}</td>}
+                              <td className="dir forte">{rl ? moeda(rl.vgvAVenda) : ''}</td>
+                              <td className="cinza">{periodoDeVendas(vel, e.mesBase)}</td>
+                              <td className={`dir ${rl && Math.abs(rl.fracaoVendida - 1) > 1e-4 ? 'alerta' : ''}`}>{rl ? pct(rl.fracaoVendida, 0) : ''}</td>
+                            </tr>
+                            {aberta === i && (
+                              <tr className="editor">
+                                <td colSpan={temPermuta ? 9 : 8}>
+                                  <div className="editor-cab">
+                                    <b>Editar “{l.nome}”</b>
+                                    <button
+                                      className="link-v2 perigo"
+                                      onClick={() => {
+                                        if (confirm(`Remover a linha "${l.nome}"?`)) {
+                                          set((d) => void d.vendas.linhas.splice(i, 1));
+                                          setAberta(null);
+                                        }
+                                      }}
+                                    >
+                                      remover linha
+                                    </button>
+                                  </div>
+                                  <EditorLinha l={l} setL={(nl) => set((d) => void (d.vendas.linhas[i] = nl))} rl={rl} e={e} planos={planos} velocidades={velocidades} />
+                                </td>
+                              </tr>
+                            )}
+                          </Fragment>
+                        );
+                      })}
                   </Fragment>
                 );
               })}
@@ -324,12 +458,20 @@ export function VendasEtapa({ e, set, r }: { e: Estudo; set: (f: (d: Estudo) => 
               <tr>
                 <td>Total das linhas</td>
                 <td className="dir">{inteiro(unidLinhas)}</td>
+                <td></td>
                 <td className="dir">{moeda(tabelaTotal)}</td>
                 <td className="dir">{v.descontoLinhas ? `−${moeda(v.descontoLinhas)}` : '—'}</td>
-                <td className="dir">{r.mix.permutaPorValor ? `−${moeda(r.mix.permutaPorValor)}` : '—'}</td>
+                {temPermuta && <td className="dir">{`−${moeda(r.mix.permutaPorValor)}`}</td>}
                 <td className="dir">{moeda(v.vgvPadrao)}</td>
                 <td></td>
                 <td className="dir">{pct(v.fracaoVendida, 0)}</td>
+              </tr>
+              <tr className="realizado">
+                <td colSpan={temPermuta ? 6 : 5}>
+                  Vendas realizadas no estudo <Ajuda>Soma do que a velocidade de cada linha efetivamente vende, já sem distratos. É a base da comissão e dos impostos sobre a venda.</Ajuda>
+                </td>
+                <td className="dir">{moeda(soma(v.vendasLiquidas))}</td>
+                <td colSpan={2}></td>
               </tr>
             </tfoot>
           </table>
@@ -338,6 +480,15 @@ export function VendasEtapa({ e, set, r }: { e: Estudo; set: (f: (d: Estudo) => 
 
       <Bloco
         n={3}
+        titulo="Ritmo de vendas"
+        subtitulo="Quanto do VGV à venda já foi vendido, mês a mês. Vem da velocidade de cada linha."
+        rodape="Vender cedo antecipa a entrada e as parcelas; o que fica para depois da entrega depende mais do repasse."
+      >
+        <GraficoRitmo r={r} e={e} />
+      </Bloco>
+
+      <Bloco
+        n={4}
         titulo="Quando o dinheiro das vendas entra"
         subtitulo="Recebimento por ano, separado pela parte do plano de pagamento. Passe o mouse sobre um ano para ver os valores."
         rodape="Valores recebidos no ano. O repasse depende da entrega da obra: atrasar a obra empurra essa parte do caixa para a frente."
@@ -389,7 +540,7 @@ export function VendasEtapa({ e, set, r }: { e: Estudo; set: (f: (d: Estudo) => 
 
       <details className="bloco ferramentas">
         <summary>
-          <span className="bloco-n">4</span>Planos e velocidades salvos, vendas especiais e distrato
+          <span className="bloco-n">5</span>Planos e velocidades salvos, vendas especiais e distrato
           <small>catálogos reutilizáveis e casos fora das linhas</small>
         </summary>
         <VendasExtras e={e} set={set} r={r} />

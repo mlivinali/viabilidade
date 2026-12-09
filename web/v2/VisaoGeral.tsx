@@ -3,7 +3,7 @@ import type { Estudo } from '../../src/motor/tipos';
 import { moeda, pct, rotuloMes } from '../formato';
 import { ETAPAS, ETAPA_DA_RESSALVA, ROTULO_SITUACAO, situacaoDaEtapa, type IdEtapa } from './etapas';
 import { GraficoCaixa } from './GraficoCaixa';
-import { Ajuda, Bloco, CabecalhoEtapa } from './moldura';
+import { Ajuda, Bloco, CabecalhoEtapa, LinhaDoTempo, type MarcoTempo } from './moldura';
 import { destinoDoVgv, textoConclusao } from './vgv';
 
 function Numero({ rotulo, valor, nota, ajuda, tom }: { rotulo: string; valor: string; nota?: string; ajuda?: string; tom?: 'bom' | 'ruim' }) {
@@ -17,6 +17,69 @@ function Numero({ rotulo, valor, nota, ajuda, tom }: { rotulo: string; valor: st
       {nota && <span className="numero-nota">{nota}</span>}
     </div>
   );
+}
+
+/** Família da tipologia: o nome até o primeiro " - " (ex.: "Tipologia 4 suítes - Casa suspensa - 70/30" → "Tipologia 4 suítes"). */
+export const familia = (nome: string) => nome.split(/\s+-\s+/)[0].trim();
+
+export function ComposicaoDoVgv({ e, r }: { e: Estudo; r: Resultado }) {
+  const grupos = new Map<string, { valor: number; unid: number; area: number }>();
+  for (const t of e.mix) {
+    const g = grupos.get(familia(t.nome)) ?? { valor: 0, unid: 0, area: 0 };
+    g.valor += t.quantidade * t.areaPrivativa * t.precoM2;
+    g.unid += t.quantidade;
+    g.area += t.quantidade * t.areaPrivativa;
+    grupos.set(familia(t.nome), g);
+  }
+  const lista = [...grupos.entries()].sort((a, b) => b[1].valor - a[1].valor);
+  const base = r.mix.vgvBruto || 1;
+  const maior = Math.max(...lista.map(([, g]) => g.valor), 1);
+  return (
+    <div className="destino">
+      {lista.map(([nome, g]) => (
+        <div key={nome} className="destino-linha">
+          <div className="destino-cab">
+            <span className="destino-nome">{nome}</span>
+            <span className="destino-pct">{pct(g.valor / base, 1)}</span>
+            <span className="destino-valor">{moeda(g.valor)}</span>
+          </div>
+          <div className="destino-trilho">
+            <div className="destino-barra" style={{ width: `${(g.valor / maior) * 100}%` }} />
+          </div>
+          <div className="destino-detalhe">
+            <span>
+              {g.unid} unid. · {g.area.toLocaleString('pt-BR', { maximumFractionDigits: 0 })} m² · {moeda(g.area ? g.valor / g.area : 0)}/m² · ticket {moeda(g.unid ? g.valor / g.unid : 0)}
+            </span>
+          </div>
+        </div>
+      ))}
+      <p className="nota-v2">Agrupado pelo nome da tipologia até o primeiro hífen. Preço de tabela, antes de permuta e descontos.</p>
+    </div>
+  );
+}
+
+/** Marcos e faixas da linha do tempo do estudo. */
+export function marcosDoEstudo(r: Resultado, e: Estudo) {
+  const vend = r.vendas.vendasLiquidas;
+  const primeiraVenda = vend.findIndex((x) => x > 0.5) + 1;
+  let ultimaVenda = 0;
+  vend.forEach((x, k) => x > 0.5 && (ultimaVenda = k + 1));
+  const aporte = r.fluxo.investidorAporte.findIndex((x) => Math.abs(x) > 0.5) + 1;
+  const marcos: MarcoTempo[] = [
+    { mes: 1, rotulo: 'Início do estudo', detalhe: 'mês base' },
+    ...(primeiraVenda > 0 ? [{ mes: primeiraVenda, rotulo: '1ª venda', detalhe: 'início das vendas' }] : []),
+    ...(aporte > 0 ? [{ mes: aporte, rotulo: '1º aporte', detalhe: 'investidor' }] : []),
+    { mes: e.obra.mesInicio, rotulo: 'Início da obra' },
+    { mes: r.obra.mesFim, rotulo: 'Entrega da obra', detalhe: `${e.obra.prazoMeses} meses de obra` },
+    { mes: r.vendas.mesRepasse, rotulo: 'Repasse', detalhe: 'saldo dos compradores' },
+    { mes: r.indicadores.mesExposicaoMaxima, rotulo: 'Pior mês do caixa' },
+    ...(r.indicadores.paybackDefinitivo ? [{ mes: r.indicadores.paybackDefinitivo, rotulo: 'Payback' }] : []),
+  ].filter((m) => m.mes >= 1);
+  const faixas = [
+    ...(primeiraVenda > 0 ? [{ de: primeiraVenda, ate: ultimaVenda, rotulo: 'Vendas', cor: 'var(--serie-terracota)' }] : []),
+    { de: e.obra.mesInicio, ate: r.obra.mesFim, rotulo: 'Obra', cor: 'var(--serie-azul)' },
+  ];
+  return { marcos, faixas };
 }
 
 export function ParaOndeVaiOVgv({ r }: { r: Resultado }) {
@@ -88,7 +151,14 @@ export function VisaoGeral({ r, e, ir }: { r: Resultado; e: Estudo; ir: (id: IdE
         </div>
       </section>
 
-      <Bloco n={1} titulo="Os números que decidem" subtitulo="Os quatro primeiros respondem se vale a pena e quanto caixa o negócio exige. Os demais dão a escala.">
+      <Bloco n={1} titulo="Linha do tempo" subtitulo="Quando cada coisa acontece. Os meses são contados a partir do mês base (mês 1).">
+        {(() => {
+          const t = marcosDoEstudo(r, e);
+          return <LinhaDoTempo marcos={t.marcos} faixas={t.faixas} meses={r.fluxo.meses} mesBase={e.mesBase} />;
+        })()}
+      </Bloco>
+
+      <Bloco n={2} titulo="Os números que decidem" subtitulo="Os quatro primeiros respondem se vale a pena e quanto caixa o negócio exige. Os demais dão a escala.">
         <div className="numeros principais">
           <Numero
             rotulo="Lucro"
@@ -118,20 +188,43 @@ export function VisaoGeral({ r, e, ir }: { r: Resultado; e: Estudo; ir: (id: IdE
             ajuda="Mês em que o caixa acumulado fica positivo e não volta mais a ficar negativo."
           />
         </div>
-        <div className="numeros secundarios">
+        <div className="numeros secundarios oito">
           <Numero rotulo="VGV bruto" valor={moeda(r.mix.vgvBruto)} nota={`${r.mix.unidades} unidades`} />
           <Numero rotulo="Receita líquida" valor={moeda(d.receitaLiquida)} nota="após permuta, descontos e distratos" />
           <Numero rotulo="Terreno + obra" valor={moeda(r.terreno.custoCaixa + r.obra.custoTotal)} nota={`obra ${pct(r.obra.custoTotal / (r.mix.vgvBruto || 1), 1)} do VGV`} />
-          <Numero rotulo="TIR modificada" valor={i.mirrAa === null ? '—' : `${pct(i.mirrAa, 1)} a.a.`} nota={i.mirrAm === null ? '' : `${pct(i.mirrAm, 2)} ao mês`} />
+          <Numero
+            rotulo="TIR modificada"
+            valor={i.mirrAa === null ? '—' : `${pct(i.mirrAa, 1)} a.a.`}
+            nota={i.mirrAm === null ? '' : `${pct(i.mirrAm, 2)} ao mês`}
+            ajuda="Taxa de retorno do fluxo, supondo que o dinheiro que entra é reaplicado à TMA e o que sai é financiado à TMA. Dá sempre um número só e é comparável à TMA."
+          />
+          <Numero rotulo="ROI" valor={pct(i.roi, 1)} nota="lucro ÷ tudo o que foi gasto" ajuda="Lucro dividido pela soma de custos, despesas e impostos sobre o lucro." />
+          <Numero rotulo="Ticket médio" valor={moeda(r.mix.unidades ? r.mix.vgvBruto / r.mix.unidades : 0)} nota="VGV bruto ÷ unidades" />
+          <Numero rotulo="Preço médio" valor={`${moeda(r.mix.precoMedioM2)}/m²`} nota={`${r.mix.areaPrivativa.toLocaleString('pt-BR', { maximumFractionDigits: 0 })} m² privativos`} />
+          <Numero rotulo="Custo da obra" valor={`${moeda(r.obra.custoM2Privativo)}/m²`} nota="por m² privativo" ajuda="Custo total da obra dividido pela área privativa (a área que se vende)." />
         </div>
       </Bloco>
 
       <div className="duas-colunas">
-        <Bloco n={2} titulo="Para onde vai o VGV" subtitulo="Cada real vendido: quanto fica em cada custo e quanto sobra de lucro.">
+        <Bloco n={3} titulo="Para onde vai o VGV" subtitulo="Cada real vendido: quanto fica em cada custo e quanto sobra de lucro.">
           <ParaOndeVaiOVgv r={r} />
         </Bloco>
 
-        <Bloco n={3} titulo="Situação das etapas" subtitulo="Clique numa etapa para abrir. A ordem é a de preenchimento.">
+        <Bloco n={4} titulo="Composição do VGV" subtitulo="De onde vem o VGV: o peso de cada tipo de produto.">
+          <ComposicaoDoVgv e={e} r={r} />
+        </Bloco>
+      </div>
+
+      <Bloco
+        n={5}
+        titulo="Caixa acumulado"
+        subtitulo="Quanto dinheiro o negócio consome e quando devolve. Abaixo do zero é dinheiro que a incorporadora precisa pôr."
+      >
+        <GraficoCaixa r={r} e={e} />
+      </Bloco>
+
+      <div className="duas-colunas">
+        <Bloco n={6} titulo="Situação das etapas" subtitulo="Clique numa etapa para abrir. A ordem é a de preenchimento.">
           <table className="tabela-v2 situacao">
             <tbody>
               {ETAPAS.slice(1).map((et) => {
@@ -149,17 +242,8 @@ export function VisaoGeral({ r, e, ir }: { r: Resultado; e: Estudo; ir: (id: IdE
             </tbody>
           </table>
         </Bloco>
-      </div>
 
-      <Bloco
-        n={4}
-        titulo="Caixa acumulado"
-        subtitulo="Quanto dinheiro o negócio consome e quando devolve. Abaixo do zero é dinheiro que a incorporadora precisa pôr."
-      >
-        <GraficoCaixa r={r} e={e} />
-      </Bloco>
-
-      <Bloco n={5} titulo="Ressalvas" subtitulo="O que o estudo ainda não sustenta. As pendências impedem a conclusão; as observações merecem atenção.">
+      <Bloco n={7} titulo="Ressalvas" subtitulo="O que o estudo ainda não sustenta. As pendências impedem a conclusão; as observações merecem atenção.">
         {!r.ressalvas.length && <p className="nota-v2">Nenhuma ressalva.</p>}
         {[
           ['Pendências', imp, 'imp'] as const,
@@ -189,6 +273,7 @@ export function VisaoGeral({ r, e, ir }: { r: Resultado; e: Estudo; ir: (id: IdE
           ) : null,
         )}
       </Bloco>
+      </div>
     </>
   );
 }

@@ -152,3 +152,51 @@ export function Regua({ r, e, abrirRessalvas }: { r: Resultado | null; e: Estudo
 export function AvisoTelaAntiga() {
   return <p className="aviso-antiga">Protótipo: o conteúdo desta etapa ainda é o da versão anterior. Só a moldura (navegação, cabeçalho e régua) já é a nova.</p>;
 }
+
+export interface MarcoTempo {
+  mes: number;
+  rotulo: string;
+  detalhe?: string;
+}
+
+/** Linha do tempo do estudo: marcos (lançamento, obra, entrega, repasse) sobre uma régua de meses. */
+export function LinhaDoTempo({ marcos, meses, mesBase, faixas }: { marcos: MarcoTempo[]; meses: number; mesBase: string; faixas: { de: number; ate: number; rotulo: string; cor: string }[] }) {
+  const x = (m: number) => `${((m - 0.5) / meses) * 100}%`;
+  const larg = (de: number, ate: number) => `${((ate - de + 1) / meses) * 100}%`;
+  const ordenados = [...marcos].sort((a, b) => a.mes - b.mes);
+  return (
+    <div className="tempo">
+      <div className="tempo-faixas">
+        {faixas.map((f) => (
+          <div key={f.rotulo} className="tempo-faixa" style={{ left: `${((f.de - 1) / meses) * 100}%`, width: larg(f.de, f.ate), background: f.cor }}>
+            <span>{f.rotulo}</span>
+          </div>
+        ))}
+      </div>
+      <div className="tempo-regua">
+        {ordenados.map((m) => (
+          <span key={m.rotulo} className="tempo-pino" style={{ left: x(m.mes) }} />
+        ))}
+      </div>
+      <div className="tempo-marcos">
+        {ordenados.map((m) => (
+          <div key={m.rotulo} className="tempo-marco">
+            <small>{m.rotulo}</small>
+            <b>{rotuloMesLongo(mesBase, m.mes)}</b>
+            <span>
+              mês {m.mes}
+              {m.detalhe ? ` · ${m.detalhe}` : ''}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function rotuloMesLongo(mesBase: string, m: number): string {
+  const [a, mm] = mesBase.split('-').map(Number);
+  const t = a * 12 + (mm - 1) + m;
+  const nomes = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+  return `${nomes[t % 12]}/${Math.floor(t / 12)}`;
+}
