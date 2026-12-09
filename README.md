@@ -110,6 +110,8 @@ Colocar atrás de um proxy HTTPS (Caddy ou Nginx) e de um gerenciador de process
 O servidor cria as tabelas na primeira execução. Backup: `pg_dump` diário do banco.
 
 Kit em `deploy/` para instalar num VPS que já roda outros sistemas, sem tocar neles:
-`diagnostico.sh` (somente leitura), `instalar.sh SUBDOMINIO pacote.tar.gz [PORTA]` (usuário, pasta, Node, banco
-e serviço próprios; só acrescenta um arquivo Nginx novo e só recarrega se `nginx -t` passar),
-`viabilidade.service`, `nginx-viabilidade.conf` e `Caddyfile.viabilidade`.
+`diagnostico.sh` (somente leitura) e `instalar.sh SUBDOMINIO pacote.tar.gz [PORTA]` (usuário, pasta, Node, banco
+e serviço próprios; instala o Postgres do Ubuntu se não houver; acrescenta um bloco delimitado no fim do Caddyfile,
+com cópia de segurança, `caddy validate` e restauração automática se falhar), além de `viabilidade.service`.
+Atenção: o `install.sh` do ObraGest reescreve o Caddyfile inteiro; se ele for rodado de novo, rode também o
+`instalar.sh` daqui para recolocar o bloco do subdomínio.
