@@ -1,0 +1,4 @@
+# Se o servidor usar Caddy: bloco a ACRESCENTAR ao final do Caddyfile (HTTPS automático).
+SUBDOMINIO {
+    reverse_proxy 127.0.0.1:PORTA
+}

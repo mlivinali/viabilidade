@@ -1,0 +1,26 @@
+# /etc/systemd/system/viabilidade.service — serviço próprio, usuário próprio, sem acesso ao resto do sistema.
+[Unit]
+Description=Sistema de viabilidade (Neocub)
+After=network.target postgresql.service
+
+[Service]
+Type=simple
+User=viab
+Group=viab
+WorkingDirectory=/opt/viabilidade/app
+EnvironmentFile=/opt/viabilidade/.env
+Environment=NODE_ENV=production
+Environment=PATH=/opt/viabilidade/node/bin:/usr/bin:/bin
+ExecStart=/opt/viabilidade/node/bin/node /opt/viabilidade/app/node_modules/.bin/tsx server/index.ts
+Restart=on-failure
+RestartSec=5
+# Isolamento
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/viabilidade
+MemoryMax=400M
+
+[Install]
+WantedBy=multi-user.target

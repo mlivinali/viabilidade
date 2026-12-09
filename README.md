@@ -108,3 +108,8 @@ NODE_ENV=production npm start    # serve API + app em HOST:PORTA
 
 Colocar atrás de um proxy HTTPS (Caddy ou Nginx) e de um gerenciador de processo (systemd ou pm2).
 O servidor cria as tabelas na primeira execução. Backup: `pg_dump` diário do banco.
+
+Kit em `deploy/` para instalar num VPS que já roda outros sistemas, sem tocar neles:
+`diagnostico.sh` (somente leitura), `instalar.sh SUBDOMINIO pacote.tar.gz [PORTA]` (usuário, pasta, Node, banco
+e serviço próprios; só acrescenta um arquivo Nginx novo e só recarrega se `nginx -t` passar),
+`viabilidade.service`, `nginx-viabilidade.conf` e `Caddyfile.viabilidade`.
