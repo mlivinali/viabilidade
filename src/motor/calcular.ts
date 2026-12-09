@@ -6,7 +6,7 @@ import { mirr, paybackDefinitivo, paybackSimples, taxaMensal, tir, vpl } from '.
 import { calcularFinanciamento, calcularInvestidores, mesQuitacaoPadrao } from './financiamento';
 import { acumulado, deMapa, lancar, soma, somar, ultimoMesMapa, zeros, type Vetor } from './vetor';
 
-export const VERSAO_MOTOR = '0.2.0';
+export const VERSAO_MOTOR = '0.3.0';
 
 export type NivelRessalva = 'IMPEDITIVA' | 'OBSERVACAO';
 export interface Ressalva {
