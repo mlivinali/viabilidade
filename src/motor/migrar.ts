@@ -1,4 +1,4 @@
-import { VERSAO_ESQUEMA, type Estudo, type PlanoPagamento, type VendaPersonalizada } from './tipos';
+import { VERSAO_ESQUEMA, type Estudo, type Investidor, type PlanoPagamento, type VendaPersonalizada } from './tipos';
 
 /** Esquema 1: um terreno, permuta só por % do VGV, uma única velocidade e um único plano. */
 interface EstudoV1 extends Omit<Estudo, 'versaoEsquema' | 'terrenos' | 'vendas' | 'catalogos'> {
@@ -44,10 +44,21 @@ function v1paraV2(e: EstudoV1): Estudo {
   };
 }
 
+/** Investidor no formato antigo (um aporte): { capital, mesEntrada }. */
+function normalizarInvestidores(e: Estudo): Estudo {
+  e.investidores = (e.investidores ?? []).map((i) => {
+    const antigo = i as unknown as { capital?: number; mesEntrada?: number };
+    if (i.aportes || antigo.capital === undefined) return i;
+    const { capital, mesEntrada, ...resto } = antigo as Record<string, unknown>;
+    return { ...(resto as unknown as Investidor), aportes: [{ mes: mesEntrada as number, valor: capital as number }] };
+  });
+  return e;
+}
+
 /** Converte qualquer versão conhecida do esquema para a atual. Não altera o objeto recebido. */
 export function migrar(doc: unknown): Estudo {
   const e = structuredClone(doc) as { versaoEsquema?: number };
-  if (e.versaoEsquema === 1) return v1paraV2(e as EstudoV1);
-  if (e.versaoEsquema === VERSAO_ESQUEMA) return e as Estudo;
+  if (e.versaoEsquema === 1) return normalizarInvestidores(v1paraV2(e as EstudoV1));
+  if (e.versaoEsquema === VERSAO_ESQUEMA) return normalizarInvestidores(e as Estudo);
   throw new Error(`Versão de esquema desconhecida: ${String(e.versaoEsquema)}.`);
 }

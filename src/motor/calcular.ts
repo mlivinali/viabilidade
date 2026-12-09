@@ -3,6 +3,7 @@ import { calcularMix, calcularObra, calcularTerrenos, valorPermutaFinanceira, ty
 import { migrar } from './migrar';
 import { calcularVendas, resolverVelocidade, type ResultadoVendas } from './vendas';
 import { mirr, paybackDefinitivo, paybackSimples, taxaMensal, tir, vpl } from './indicadores';
+import { calcularFinanciamento, calcularInvestidores, mesQuitacaoPadrao } from './financiamento';
 import { acumulado, deMapa, lancar, soma, somar, ultimoMesMapa, zeros, type Vetor } from './vetor';
 
 export const VERSAO_MOTOR = '0.2.0';
@@ -35,6 +36,8 @@ export interface Fluxo {
   financiamentoLiberado: Vetor;
   financiamentoAmortizado: Vetor;
   jurosProducao: Vetor;
+  custosEmbutidos: Vetor;
+  saldoDevedorProducao: Vetor;
   investidorAporte: Vetor;
   investidorPagamento: Vetor;
   /** Fluxo com banco (base do VPL e da TIR). */
@@ -59,6 +62,7 @@ export interface Dre {
   taxaAdm: number;
   taxaIncorporacao: number;
   jurosProducao: number;
+  custosEmbutidos: number;
   jurosInvestidor: number;
   despesas: number;
   lucroOperacional: number;
@@ -122,7 +126,7 @@ function horizonte(e: Estudo): number {
     e.despesas.taxaIncorporacao.mesFim,
     ...e.terrenos.map((t) => Math.max(t.pagamento.mesEntrada, t.pagamento.nParcelas > 0 ? t.pagamento.mesPrimeiraParcela + t.pagamento.nParcelas - 1 : 0)),
     ...e.vendas.personalizadas.map((x) => ultimoMesMapa(x.recebimento)),
-    ...(e.investidores ?? []).map((i) => i.mesPrimeiroPagamento + i.nParcelas - 1),
+    ...(e.investidores ?? []).map((i) => i.mesPrimeiroPagamento + Math.max(1, i.nParcelas) - 1),
   ];
   return Math.max(...candidatos);
 }
@@ -164,41 +168,35 @@ export function calcular(doc: Estudo | unknown): Resultado {
   );
   const saldoOperacional = vendas.receita.map((r, i) => r - despesasOperacionais[i]);
 
-  // ---------------- financiamento à produção (liberação % da obra, quitação no repasse)
-  const financiamentoLiberado = zeros(H);
-  const financiamentoAmortizado = zeros(H);
-  const jurosProducao = zeros(H);
-  if (e.financiamento) {
-    const f = e.financiamento;
-    const mesQuitacao = f.quitacaoMesesAposObra !== undefined ? obra.mesFim + f.quitacaoMesesAposObra : vendas.mesRepasse;
-    let saldo = 0;
-    for (let m = 1; m <= H; m++) {
-      jurosProducao[m - 1] = -saldo * f.jurosAm;
-      const lib = m < mesQuitacao ? obra.fluxo[m - 1] * f.pctObra : 0;
-      financiamentoLiberado[m - 1] = lib;
-      saldo += lib;
-      if (m === mesQuitacao) {
-        financiamentoAmortizado[m - 1] = -saldo;
-        saldo = 0;
-      }
-    }
-    if (saldo > TOL)
-      ressalvas.push({ codigo: 'FIN_NAO_QUITADO', nivel: 'IMPEDITIVA', mensagem: 'Financiamento à produção não é quitado dentro do horizonte.' });
-  }
+  // ---------------- financiamento à produção
+  const fin = calcularFinanciamento(
+    e.financiamento,
+    {
+      saldoOperacional,
+      obra: obra.fluxo,
+      avancoObra: acumulado(obra.distribuicao),
+      vendasAcumuladas: acumulado(vendas.vendasLiquidas).map((x) => (vendas.vgvPadrao > 0 ? x / vendas.vgvPadrao : 0)),
+      mesInicioObra: e.obra.mesInicio,
+      mesQuitacao: mesQuitacaoPadrao(e, obra.mesFim, vendas.mesRepasse),
+    },
+    H,
+  );
+  if (fin.naoQuitado > TOL)
+    ressalvas.push({ codigo: 'FIN_NAO_QUITADO', nivel: 'IMPEDITIVA', mensagem: 'Financiamento à produção não é quitado dentro do horizonte.' });
+  if (e.financiamento && fin.mesPrimeiraLiberacao === 0)
+    ressalvas.push({ codigo: 'FIN_SEM_LIBERACAO', nivel: 'OBSERVACAO', mensagem: 'O financiamento à produção nunca é liberado (travas não atingidas ou sem déficit).' });
+  const financiamentoLiberado = fin.liberado;
+  const financiamentoAmortizado = fin.amortizado;
+  const jurosProducao = fin.juros;
   const exposicaoOperacional = saldoOperacional.map(
-    (s, i) => s + financiamentoLiberado[i] + jurosProducao[i] + financiamentoAmortizado[i],
+    (s, i) => s + financiamentoLiberado[i] + jurosProducao[i] + financiamentoAmortizado[i] + fin.custosEmbutidos[i],
   );
 
-  // ---------------- investidores (juros compostos, devolução em parcelas)
-  const investidorAporte = zeros(H);
-  const investidorPagamento = zeros(H);
-  let jurosInvestidor = 0;
-  for (const inv of e.investidores ?? []) {
-    const vf = inv.capital * (1 + taxaMensal(inv.remuneracaoAa)) ** (inv.mesPrimeiroPagamento - inv.mesEntrada);
-    lancar(investidorAporte, inv.mesEntrada, inv.capital);
-    for (let j = 0; j < inv.nParcelas; j++) lancar(investidorPagamento, inv.mesPrimeiroPagamento + j, vf / inv.nParcelas);
-    jurosInvestidor += vf - inv.capital;
-  }
+  // ---------------- investidores
+  const inv = calcularInvestidores(e.investidores, H);
+  const investidorAporte = inv.aportes;
+  const investidorPagamento = inv.pagamentos;
+  const jurosInvestidor = inv.juros;
   const exposicaoTotal = exposicaoOperacional.map((x, i) => x + investidorAporte[i] - investidorPagamento[i]);
 
   const fluxo: Fluxo = {
@@ -220,6 +218,8 @@ export function calcular(doc: Estudo | unknown): Resultado {
     financiamentoLiberado,
     financiamentoAmortizado,
     jurosProducao,
+    custosEmbutidos: fin.custosEmbutidos,
+    saldoDevedorProducao: fin.saldoDevedor,
     investidorAporte,
     investidorPagamento,
     exposicaoOperacional,
@@ -270,13 +270,14 @@ function montarDre(f: Fluxo, jurosInvestidor: number, vgvBruto: number): Dre {
   const taxaAdm = soma(f.taxaAdm);
   const taxaIncorporacao = soma(f.taxaIncorporacao);
   const jurosProducao = -soma(f.jurosProducao);
-  const despesas = marketing + comissao + taxaAdm + taxaIncorporacao + jurosProducao + jurosInvestidor;
+  const custosEmbutidos = -soma(f.custosEmbutidos);
+  const despesas = marketing + comissao + taxaAdm + taxaIncorporacao + jurosProducao + custosEmbutidos + jurosInvestidor;
   const lucroOperacional = lucroBruto - despesas;
   const impostosLucro = soma(f.impostosLucro);
   const lucroLiquido = lucroOperacional - impostosLucro;
   return {
     receitaLiquida, terreno, obra, impostosReceita, manutencao, custoDistrato, custosOperacionais, lucroBruto,
-    marketing, comissao, taxaAdm, taxaIncorporacao, jurosProducao, jurosInvestidor, despesas, lucroOperacional,
+    marketing, comissao, taxaAdm, taxaIncorporacao, jurosProducao, custosEmbutidos, jurosInvestidor, despesas, lucroOperacional,
     impostosLucro, lucroLiquido,
     margemReceita: receitaLiquida > 0 ? lucroLiquido / receitaLiquida : 0,
     margemVgvBruto: vgvBruto > 0 ? lucroLiquido / vgvBruto : 0,

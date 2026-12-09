@@ -235,18 +235,58 @@ export interface LinhaImposto {
 
 // ---------------------------------------------------------------- capital
 
-export interface FinanciamentoProducao {
-  /** Fração do custo de obra de cada mês liberada pelo banco. */
-  pctObra: number;
+/**
+ * Financiamento à produção.
+ * - PCT_OBRA (padrão): o banco libera uma fração do custo de obra executado. Com travas, a primeira
+ *   liberação só ocorre no mês em que o avanço acumulado da obra e as vendas líquidas acumuladas atingem
+ *   os mínimos; nesse mês libera de uma vez a fração de tudo o que já foi executado.
+ * - EXPOSICAO: linha rotativa. Saca o déficit de caixa do mês até o limite, amortiza com a sobra do mês.
+ *   Déficits anteriores ao início da linha não são refinanciados.
+ * Em ambos, juros sobre o saldo do mês anterior e quitação integral no mês de quitação.
+ */
+export type FinanciamentoProducao = FinanciamentoPctObra | FinanciamentoExposicao;
+
+interface FinanciamentoBase {
   jurosAm: number;
   /** Meses depois do fim da obra em que o saldo é quitado. Padrão: o menor repasse entre as linhas de venda. */
   quitacaoMesesAposObra?: number;
+  /** Custos embutidos (TAC, seguros, avaliação) como fração de cada liberação. */
+  custoEmbutidoPct?: number;
 }
 
+export interface FinanciamentoPctObra extends FinanciamentoBase {
+  modo?: 'PCT_OBRA';
+  /** Fração do custo de obra de cada mês liberada pelo banco. */
+  pctObra: number;
+  travas?: {
+    /** Avanço acumulado mínimo da obra (fração). */
+    avancoObraMin: number;
+    /** Vendas líquidas acumuladas mínimas, como fração do VGV à venda das linhas. */
+    vendasMin: number;
+  };
+}
+
+export interface FinanciamentoExposicao extends FinanciamentoBase {
+  modo: 'EXPOSICAO';
+  /** Saldo devedor máximo da linha, em R$. */
+  limite: number;
+  /** Primeiro mês em que a linha pode ser sacada. Padrão: início da obra. */
+  mesInicio?: number;
+}
+
+export interface Aporte {
+  mes: number;
+  valor: number;
+}
+
+/**
+ * Investidor: aportes em um ou mais meses, remuneração composta mensal equivalente à taxa anual.
+ * A devolução começa em `mesPrimeiroPagamento`, em `nParcelas` parcelas iguais que já incluem os juros
+ * do período de devolução (nParcelas = 1 é pagamento em bala).
+ */
 export interface Investidor {
   nome: string;
-  capital: number;
-  mesEntrada: number;
+  aportes: Aporte[];
   remuneracaoAa: number;
   mesPrimeiroPagamento: number;
   nParcelas: number;

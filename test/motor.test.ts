@@ -45,7 +45,7 @@ describe('invariantes do motor', () => {
     e.vendas.custoDistratoPct = 0.1;
     e.obra.distribuicao = { tipo: 'CURVA_S', expoente: 2.2 };
     (e.vendas.linhas[0].plano as PlanoPagamento).contagemIntermediarias = 'PRAZO_RESTANTE';
-    e.investidores = [{ nome: 'Fundo', capital: 2_000_000, mesEntrada: 20, remuneracaoAa: 0.18, mesPrimeiroPagamento: 40, nParcelas: 6 }];
+    e.investidores = [{ nome: 'Fundo', aportes: [{ mes: 20, valor: 2_000_000 }], remuneracaoAa: 0.18, mesPrimeiroPagamento: 40, nParcelas: 6 }];
     const r = calcular(e);
     expect(r.fluxo.exposicaoTotalAcum[r.fluxo.meses - 1]).toBeCloseTo(r.dre.lucroLiquido, 2);
     expect(r.ressalvas.find((x) => x.codigo === 'INVARIANTE_DRE_CAIXA')).toBeUndefined();
