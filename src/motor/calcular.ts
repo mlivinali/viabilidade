@@ -7,7 +7,7 @@ import { calcularDespesas } from './despesas';
 import { calcularFinanciamento, calcularInvestidores, mesQuitacaoPadrao } from './financiamento';
 import { acumulado, deMapa, lancar, soma, somar, ultimoMesMapa, zeros, type Vetor } from './vetor';
 
-export const VERSAO_MOTOR = '0.5.0';
+export const VERSAO_MOTOR = '0.6.0';
 
 export type NivelRessalva = 'IMPEDITIVA' | 'OBSERVACAO';
 export interface Ressalva {
@@ -106,6 +106,8 @@ export interface Resultado {
 }
 
 const TOL = 1e-6;
+/** Tolerância para somas de frações digitadas (ex.: 6 × 16,6667% = 100,0002%). */
+const TOL_FRACAO = 1e-4;
 
 function rotuloMes(mesBase: string, m: number): string {
   const [a, mm] = mesBase.split('-').map(Number);
@@ -117,7 +119,19 @@ function horizonte(e: Estudo): number {
   const fimObra = e.obra.mesInicio + e.obra.prazoMeses - 1;
   const candidatos = [
     e.horizonteMeses ?? 0,
-    fimObra + e.obra.manutencaoMesesAposFim,
+    e.obra.manutencaoMes ?? fimObra + e.obra.manutencaoMesesAposFim,
+    ...e.obra.verbas.map((v) => (v.pagamento ? v.pagamento.mesInicio + Math.max(1, v.pagamento.nParcelas) - 1 : 0)),
+    ultimoMesMapa(e.obra.taxaAdmManual ?? {}),
+    ...e.vendas.linhas.flatMap((l) => {
+      const pl = typeof l.plano === 'string' ? e.catalogos?.planos?.[l.plano] : l.plano;
+      const ultimaVenda = ultimoMesMapa(resolverVelocidade(e, l.velocidade).vendasPct);
+      const np = pl?.nParcelas ?? {};
+      const prazoParcelas = Math.max(0, (np.mensais ?? 0), 3 * (np.trimestrais ?? 0), 6 * (np.semestrais ?? 0), 12 * (np.anuais ?? 0));
+      return (pl?.baloes ?? []).map((b) => b.mes).concat([
+        fimObra + (pl?.repasseMesesAposObra ?? 0) + Math.max(1, pl?.repasseParcelas ?? 1) - 1,
+        ultimaVenda + (pl?.carenciaMeses ?? 0) + prazoParcelas,
+      ]);
+    }),
     fimObra + (e.financiamento?.quitacaoMesesAposObra ?? 0),
     ...e.vendas.linhas.flatMap((l) => {
       const plano = typeof l.plano === 'string' ? e.catalogos?.planos?.[l.plano] : l.plano;
@@ -298,20 +312,21 @@ function validar(e: Estudo, mix: ResultadoMix, vendas: ResultadoVendas, dre: Dre
   const pct = (x: number) => `${(x * 100).toFixed(2)}%`;
 
   const mkt = somaMapa(e.despesas.marketingDistribuicao);
-  if (Math.abs(mkt - 1) > TOL)
+  if (Math.abs(mkt - 1) > TOL_FRACAO)
     r.push({ codigo: 'MKT_DISTRIBUICAO', nivel: 'IMPEDITIVA', mensagem: `A distribuição do marketing soma ${pct(mkt)}, não 100%.` });
 
   for (const l of vendas.linhas) {
-    if (Math.abs(l.fracaoVendida - 1) > TOL)
+    if (Math.abs(l.fracaoVendida - 1) > TOL_FRACAO)
       r.push({
         codigo: 'VENDAS_TOTAL',
-        nivel: l.fracaoVendida > 1 ? 'IMPEDITIVA' : 'OBSERVACAO',
+        nivel: l.fracaoVendida > 1 + TOL_FRACAO ? 'IMPEDITIVA' : 'OBSERVACAO',
         mensagem: `Linha "${l.nome}": vendas líquidas de distrato somam ${pct(l.fracaoVendida)} do VGV da linha.`,
       });
     const pl = l.plano;
-    const somaPlano = pl.sinalPct + pl.mensaisPct + pl.semestraisPct + pl.anuaisPct;
+    const somaPlano =
+      pl.sinalPct + pl.mensaisPct + (pl.trimestraisPct ?? 0) + pl.semestraisPct + pl.anuaisPct + (pl.baloes ?? []).reduce((a, b) => a + b.pct, 0);
     if (somaPlano > 1 + TOL)
-      r.push({ codigo: 'PLANO_ACIMA_100', nivel: 'IMPEDITIVA', mensagem: `Linha "${l.nome}": o plano soma ${pct(somaPlano)} antes do repasse.` });
+      r.push({ codigo: 'PLANO_ACIMA_100', nivel: 'IMPEDITIVA', mensagem: `Linha "${l.nome}": o plano soma ${pct(somaPlano)} antes do repasse; os componentes foram reescalados para 100%.` });
     if (pl.contagemIntermediarias === 'LEGADO_PLANILHA')
       r.push({ codigo: 'CONTAGEM_LEGADO', nivel: 'OBSERVACAO', mensagem: `Linha "${l.nome}": intermediárias contadas pela regra legada da planilha.` });
     if (l.vgvTabela === 0)

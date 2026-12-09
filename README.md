@@ -26,8 +26,10 @@ npm run typecheck
 | `src/motor/produto.ts` | Mix e VGV, terreno e permutas, obra (área equivalente, curvas linear/S/manual) |
 | `src/motor/vendas.ts` | Vendas por coorte, plano de pagamento, personalizadas, distrato |
 | `src/motor/indicadores.ts` | VPL, TIR, MIRR, payback |
-| `src/motor/calcular.ts` | Orquestração, financiamento, investidores, DRE, ressalvas, conclusão |
-| `test/fixtures/` | Estudo-exemplo da planilha rv03 e valores extraídos dela (`scripts/extrair_golden.py`) |
+| `src/motor/calcular.ts` | Orquestração, DRE, ressalvas, conclusão |
+| `src/motor/despesas.ts`, `financiamento.ts`, `sensibilidade.ts` | Marketing, comissões, taxa de incorporação; banco e investidores; matriz preço × custo |
+| `src/importar/eveV3.ts` | Importador do formato do sistema EVE v3 (só o que já foi conferido; o resto gera erro) |
+| `test/fixtures/` | Estudo-exemplo da planilha rv03 e valores extraídos dela (`scripts/extrair_golden.py`); estudo ÍCONE do sistema EVE v3 e o resultado do sistema |
 
 ## Validação contra a planilha rv03
 
@@ -44,3 +46,32 @@ Divergências conhecidas da planilha, tratadas no motor:
 | P13 | Distrato lançado como despesa de caixa (venda líquida × % distrato) e fora da DRE | Distrato reduz a venda; custo adicional só via `custoDistratoPct`, e entra na DRE |
 
 Os erros P1 a P10 estão no documento de levantamento.
+
+## Paridade com o sistema EVE v3 (estudo ÍCONE)
+
+`test/paridade-icone.test.ts` importa o estudo ÍCONE no formato do sistema e confere, nos 70 meses, com tolerância de
+1 centavo: receita, terreno, obra (curva + projetos parcelados fora da curva), marketing, comissões (parcial e VSO),
+impostos, taxa de administração, manutenção, taxa de incorporação por verbas, aportes e devoluções de investidores e
+as exposições operacional e total. Também batem VPL (R$ 2.054.832,24), TIR (36,45% a.m.), MIRR (0,14% a.m.),
+exposição máxima (−R$ 9.976.767,01) e payback (mês 70).
+
+O lucro é a única diferença, e é do sistema, não do motor: a DRE do sistema usa valores que não são os do caixa em
+três linhas. Nosso lucro é o caixa acumulado (R$ 1.828.832,24); o do sistema é R$ 1.549.724,61.
+
+| Linha | DRE do sistema | Caixa do sistema (= nosso) | Efeito no lucro |
+|---|---|---|---|
+| Marketing | 4% × VGV líquido = 1.396.796,00 | distribuição soma 63% = 879.981,48 | −516.814,52 |
+| Taxa de administração | 4% × obra = 999.268,06 | cronograma manual = 891.938,11 | −107.329,95 |
+| Taxa de incorporação | 4,85% × VGV líquido = 1.693.615,15 | verbas lançadas = 2.038.652,00 | +345.036,85 |
+
+O motor sinaliza as duas primeiras causas como ressalvas impeditivas (`MKT_DISTRIBUICAO`, `TAXA_INCORP_ESTOURO`).
+
+Regras do plano de pagamento do sistema, reproduzidas com campos opcionais do `PlanoPagamento` (`nParcelas`,
+`limite`, `carenciaMeses`, `baloes`, `repasseParcelas`, `trimestraisPct`): parcelas fixas de pct/n; mensais a partir
+do mês seguinte à venda; trimestrais, semestrais e anuais em k−1+período; com limite FIM_OBRA as parcelas que passariam
+da entrega não são lançadas e o valor delas vai para o repasse; plano acima de 100% é reescalado.
+
+Ainda não conferido contra o sistema (o importador recusa): financiamento à produção, aquisição por compra ou mista,
+permuta financeira, cronogramas próprios do terreno, ato, amortização PRICE/SAC, repasse associativo, comissão por plano.
+Diferença conhecida não exercitada pelo ÍCONE: em venda feita depois da entrega, o sistema põe o repasse em
+max(fim da obra, venda) + N; o motor, em max(fim da obra + N, venda).

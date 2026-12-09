@@ -1,5 +1,5 @@
 import type { Estudo, Terreno } from './tipos';
-import { lancar, zeros, type Vetor } from './vetor';
+import { deMapa, lancar, zeros, type Vetor } from './vetor';
 
 // ---------------------------------------------------------------- mix e VGV
 
@@ -164,9 +164,12 @@ export interface ResultadoObra {
   eficienciaLote: number;
   eficienciaProduto: number;
   mesFim: number;
-  /** Fração do custo por mês (soma 1). */
+  /** Fração da curva de obra por mês (soma 1). */
   distribuicao: Vetor;
+  /** Desembolso total da obra (curva + verbas fora da curva). */
   fluxo: Vetor;
+  fluxoCurva: Vetor;
+  foraCurva: Vetor;
   taxaAdm: Vetor;
   manutencao: Vetor;
 }
@@ -199,10 +202,20 @@ export function calcularObra(e: Estudo, horizonte: number): ResultadoObra {
 
   const distribuicao = zeros(horizonte);
   pesosObra(o.prazoMeses, o.distribuicao).forEach((p, i) => lancar(distribuicao, o.mesInicio + i, p));
-  const fluxo = distribuicao.map((p) => p * custoTotal);
-  const taxaAdm = fluxo.map((x) => x * o.taxaAdmPctObra);
+  // Verbas com pagamento próprio ficam fora da curva; o resto segue a distribuição da obra.
+  const foraCurva = zeros(horizonte);
+  for (const v of o.verbas) {
+    if (!v.pagamento) continue;
+    const n = Math.max(1, Math.round(v.pagamento.nParcelas));
+    for (let j = 0; j < n; j++) lancar(foraCurva, v.pagamento.mesInicio + j, v.valor / n);
+  }
+  const verbasForaCurva = o.verbas.filter((v) => v.pagamento).reduce((a, v) => a + v.valor, 0);
+  const valorCurva = custoTotal - verbasForaCurva;
+  const fluxoCurva = distribuicao.map((p) => p * valorCurva);
+  const fluxo = fluxoCurva.map((x, i) => x + foraCurva[i]);
+  const taxaAdm = o.taxaAdmManual ? deMapa(o.taxaAdmManual, horizonte) : fluxo.map((x) => x * o.taxaAdmPctObra);
   const manutencao = zeros(horizonte);
-  lancar(manutencao, mesFim + o.manutencaoMesesAposFim, o.manutencaoPctObra * custoTotal);
+  lancar(manutencao, o.manutencaoMes ?? mesFim + o.manutencaoMesesAposFim, o.manutencaoPctObra * custoTotal);
 
   return {
     areaTotal,
@@ -220,6 +233,8 @@ export function calcularObra(e: Estudo, horizonte: number): ResultadoObra {
     mesFim,
     distribuicao,
     fluxo,
+    fluxoCurva,
+    foraCurva,
     taxaAdm,
     manutencao,
   };

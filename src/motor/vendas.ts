@@ -5,8 +5,10 @@ import { deMapa, lancar, soma, zeros, type Vetor } from './vetor';
 export interface ComponentesRecebimento {
   sinal: Vetor;
   mensais: Vetor;
+  trimestrais: Vetor;
   semestrais: Vetor;
   anuais: Vetor;
+  baloes: Vetor;
   repasse: Vetor;
 }
 
@@ -71,27 +73,54 @@ export function contarIntermediarias(ctx: Contexto, k: number, periodo: number):
 /** Distribui o valor de uma coorte vendida no mês k segundo o plano de pagamento. */
 export function distribuirCoorte(ctx: Contexto, valor: number, k: number, out: ComponentesRecebimento): void {
   const p = ctx.plano;
-  let naoAlocado = valor * (1 - p.sinalPct - p.mensaisPct - p.semestraisPct - p.anuaisPct);
+  const carencia = Math.max(0, Math.round(p.carenciaMeses ?? 0));
+  const baloes = p.baloes ?? [];
+  // Plano acima de 100%: componentes reescalados para fechar 100% (a ressalva PLANO_ACIMA_100 avisa).
+  const alocadoPct =
+    p.sinalPct + p.mensaisPct + (p.trimestraisPct ?? 0) + p.semestraisPct + p.anuaisPct + baloes.reduce((a, x) => a + x.pct, 0);
+  const esc = alocadoPct > 1 ? 1 / alocadoPct : 1;
+  const q = (pct: number) => valor * pct * esc;
+  let alocado = 0;
+  const lanc = (v: Vetor, mes: number, x: number) => {
+    lancar(v, mes, x);
+    alocado += x;
+  };
 
-  lancar(out.sinal, k, valor * p.sinalPct);
+  lanc(out.sinal, k, q(p.sinalPct));
 
-  const nMensais = ctx.mesFimObra - k;
-  if (nMensais >= 1 && p.mensaisPct !== 0) {
-    for (let j = 1; j <= nMensais; j++) lancar(out.mensais, k + j, (valor * p.mensaisPct) / nMensais);
-  } else naoAlocado += valor * p.mensaisPct;
-
-  for (const [pct, periodo, destino] of [
-    [p.semestraisPct, 6, out.semestrais],
-    [p.anuaisPct, 12, out.anuais],
-  ] as const) {
+  const componentes = [
+    [p.mensaisPct, 1, out.mensais, p.nParcelas?.mensais],
+    [p.trimestraisPct ?? 0, 3, out.trimestrais, p.nParcelas?.trimestrais],
+    [p.semestraisPct, 6, out.semestrais, p.nParcelas?.semestrais],
+    [p.anuaisPct, 12, out.anuais, p.nParcelas?.anuais],
+  ] as const;
+  for (const [pct, periodo, destino, nFixo] of componentes) {
     if (pct === 0) continue;
-    const n = contarIntermediarias(ctx, k, periodo);
-    if (n >= 1) for (let j = 1; j <= n; j++) lancar(destino, k + periodo * j, (valor * pct) / n);
-    else naoAlocado += valor * pct;
+    const v = q(pct);
+    if (nFixo !== undefined) {
+      // Número fixo de parcelas (valor por parcela = v / n original).
+      const ini = periodo === 1 ? k + 1 + carencia : k - 1 + periodo + carencia;
+      let n = Math.max(0, Math.round(nFixo));
+      if (p.limite === 'FIM_OBRA') n = Math.max(0, Math.min(n, Math.floor((ctx.mesFimObra - ini) / periodo) + 1));
+      const nOrig = Math.max(1, Math.round(nFixo));
+      for (let j = 0; j < n; j++) lanc(destino, ini + j * periodo, v / nOrig);
+    } else if (periodo === 1) {
+      // Mensais até o fim da obra.
+      const n = ctx.mesFimObra - k - carencia;
+      for (let j = 1; j <= n; j++) lanc(destino, k + carencia + j, v / n);
+    } else {
+      const n = contarIntermediarias(ctx, k + carencia, periodo);
+      for (let j = 1; j <= n; j++) lanc(destino, k + carencia + periodo * j, v / n);
+    }
   }
 
-  // Repasse: tudo o que não foi alocado, no mês do repasse (ou no mês da venda, se vendida depois).
-  lancar(out.repasse, Math.max(ctx.mesRepasse, k), naoAlocado);
+  for (const b of baloes) if (b.mes >= k) lanc(out.baloes, b.mes, q(b.pct));
+
+  // Repasse: o resto não alocado, no mês do repasse (nunca antes da venda), em n parcelas.
+  const resto = valor - alocado;
+  const nR = Math.max(1, Math.round(p.repasseParcelas ?? 1));
+  const mR = Math.max(ctx.mesRepasse, k);
+  for (let j = 0; j < nR; j++) lancar(out.repasse, mR + j, resto / nR);
 }
 
 export function resolverPlano(e: Estudo, ref: PlanoPagamento | string): PlanoPagamento {
@@ -111,8 +140,10 @@ export function resolverVelocidade(e: Estudo, ref: Velocidade | string): Velocid
 const componentesVazios = (h: number): ComponentesRecebimento => ({
   sinal: zeros(h),
   mensais: zeros(h),
+  trimestrais: zeros(h),
   semestrais: zeros(h),
   anuais: zeros(h),
+  baloes: zeros(h),
   repasse: zeros(h),
 });
 
@@ -203,7 +234,7 @@ export function calcularVendas(e: Estudo, mix: ResultadoMix, mesFimObra: number,
       if (venda !== 0) distribuirCoorte(ctx, venda, k, comp);
     }
     const receita = zeros(horizonte).map(
-      (_, m) => comp.sinal[m] + comp.mensais[m] + comp.semestrais[m] + comp.anuais[m] + comp.repasse[m],
+      (_, m) => comp.sinal[m] + comp.mensais[m] + comp.trimestrais[m] + comp.semestrais[m] + comp.anuais[m] + comp.baloes[m] + comp.repasse[m],
     );
     for (const key of Object.keys(total) as (keyof ComponentesRecebimento)[])
       comp[key].forEach((x, m) => (total[key][m] += x));
@@ -231,7 +262,7 @@ export function calcularVendas(e: Estudo, mix: ResultadoMix, mesFimObra: number,
   const vgvPadrao = linhas.reduce((a, l) => a + l.vgvAVenda, 0);
   const custoDistrato = distratos.map((d) => d * v.custoDistratoPct);
   const receita = zeros(horizonte).map(
-    (_, i) => total.sinal[i] + total.mensais[i] + total.semestrais[i] + total.anuais[i] + total.repasse[i] + personalizadas[i],
+    (_, i) => total.sinal[i] + total.mensais[i] + total.trimestrais[i] + total.semestrais[i] + total.anuais[i] + total.baloes[i] + total.repasse[i] + personalizadas[i],
   );
 
   return {

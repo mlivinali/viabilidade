@@ -1,0 +1,2098 @@
+{
+ "base": {
+  "mes": 10,
+  "ano": 2026
+ },
+ "terrenos": [
+  {
+   "nome": "Terreno 1",
+   "proprietarios": [
+    {
+     "id": "p1",
+     "area": 713.46,
+     "iptu": 0,
+     "nome": "Proprietária",
+     "compra": {
+      "pag": []
+     },
+     "outorga": 0,
+     "iptu_pag": [],
+     "itbi_pag": [],
+     "itbi_pct": 0.03,
+     "valor_m2": 1403,
+     "aquisicao": "PERMUTA_FISICA",
+     "itbi_valor": 30029.5314,
+     "outorga_pag": [],
+     "valor_total": 1000984.38,
+     "comissao_pag": [],
+     "comissao_pct": 0,
+     "itbi_base_m2": 0,
+     "registro_pag": [],
+     "registro_pct": 0,
+     "comissao_valor": 0,
+     "permuta_fisica": {
+      "qtd": 1,
+      "modo": "MIX",
+      "area_m2": 0,
+      "pct_vgv": 0,
+      "tipologia": 16
+     },
+     "registro_valor": 0,
+     "permuta_financeira": {
+      "modo": "PCT_VGV",
+      "pct_vgv": 0,
+      "desconta": false,
+      "valor_minimo": 0,
+      "desc_imposto_pct": 0,
+      "desc_comissao_pct": 0,
+      "desc_marketing_pct": 0
+     }
+    }
+   ]
+  }
+ ],
+ "produto": {
+  "tipologias": [
+   {
+    "vgv": 1550000,
+    "area": 155,
+    "nome": "Tipologia 2 Suítes + 1Q  -  70/30",
+    "grupo": "g1",
+    "units": 1,
+    "permut": 0,
+    "preco_m2": 10000
+   },
+   {
+    "vgv": 3100000,
+    "area": 155,
+    "nome": "Tipologia 2 Suítes + 1Q  -  60/40",
+    "grupo": "g1",
+    "units": 2,
+    "permut": 0,
+    "preco_m2": 10000
+   },
+   {
+    "vgv": 3100000,
+    "area": 155,
+    "nome": "Tipologia 2 Suítes + 1Q  -  50/50",
+    "grupo": "g1",
+    "units": 2,
+    "permut": 0,
+    "preco_m2": 10000
+   },
+   {
+    "vgv": 3100000,
+    "area": 155,
+    "nome": "Tipologia 2 Suítes + 1Q - 40/60",
+    "grupo": "g1",
+    "units": 2,
+    "permut": 0,
+    "preco_m2": 10000
+   },
+   {
+    "vgv": 1550000,
+    "area": 155,
+    "nome": "Tipologia 2 Suítes + 1Q - 30/70",
+    "grupo": "g1",
+    "units": 1,
+    "permut": 0,
+    "preco_m2": 10000
+   },
+   {
+    "vgv": 3100000,
+    "area": 155,
+    "nome": "Tipologia 2 Suítes + 1Q -  À Vista ",
+    "grupo": "g1",
+    "units": 2,
+    "permut": 0,
+    "preco_m2": 10000
+   },
+   {
+    "vgv": 5000000,
+    "area": 250,
+    "nome": "Tipologia 4 suítes - Casa suspensa - 70/30",
+    "grupo": "g1",
+    "units": 2,
+    "permut": 0,
+    "preco_m2": 10000
+   },
+   {
+    "vgv": 2500000,
+    "area": 250,
+    "nome": "Tipologia 4 suítes - Casa suspensa - 60/40",
+    "grupo": "g1",
+    "units": 1,
+    "permut": 0,
+    "preco_m2": 10000
+   },
+   {
+    "vgv": 2500000,
+    "area": 250,
+    "nome": "Tipologia 4 suítes - Casa suspensa - 50/50",
+    "grupo": "g1",
+    "units": 1,
+    "permut": 0,
+    "preco_m2": 10000
+   },
+   {
+    "vgv": 2500000,
+    "area": 250,
+    "nome": "Tipologia 4 suítes - Casa suspensa - 40/60",
+    "grupo": "g1",
+    "units": 1,
+    "permut": 0,
+    "preco_m2": 10000
+   },
+   {
+    "vgv": 2500000,
+    "area": 250,
+    "nome": "Tipologia 4 suítes - Casa suspensa - 30/70",
+    "grupo": "g1",
+    "units": 1,
+    "permut": 0,
+    "preco_m2": 10000
+   },
+   {
+    "vgv": 2500000,
+    "area": 250,
+    "nome": "Tipologia 4 suítes - Casa suspensa - À Vista ",
+    "grupo": "g1",
+    "units": 1,
+    "permut": 0,
+    "preco_m2": 10000
+   },
+   {
+    "vgv": 756000,
+    "area": 126,
+    "nome": "Sala comercial 01 - 50/50",
+    "grupo": "g1",
+    "units": 1,
+    "permut": 0,
+    "preco_m2": 6000
+   },
+   {
+    "vgv": 565500,
+    "area": 87,
+    "nome": "Sala comercia 02 - 50/50",
+    "grupo": "g1",
+    "units": 1,
+    "permut": 0,
+    "preco_m2": 6500
+   },
+   {
+    "vgv": 598400,
+    "area": 88,
+    "nome": "Sala comercial 03 - 50/50",
+    "grupo": "g1",
+    "units": 1,
+    "permut": 0,
+    "preco_m2": 6800
+   },
+   {
+    "vgv": 3115000,
+    "area": 623,
+    "nome": "Sala Clínica - Permuta ",
+    "grupo": "g1",
+    "units": 1,
+    "permut": 0,
+    "preco_m2": 5000
+   },
+   {
+    "vgv": 0,
+    "area": 0,
+    "nome": "Vagas de garagem ",
+    "grupo": "g1",
+    "units": 0,
+    "permut": 0,
+    "preco_m2": 0
+   },
+   {
+    "vgv": 0,
+    "area": 155,
+    "nome": "Tipologia 2 suítes - 25% pré lançamento ",
+    "grupo": "g1",
+    "units": 0,
+    "permut": 0,
+    "preco_m2": 12000
+   }
+  ]
+ },
+ "incorp": {
+  "taxa_pct": 0.0485,
+  "mes_inicio": 5,
+  "mes_final": 42,
+  "forma": "MES_A_MES",
+  "sched": [
+   {
+    "l": "Topografia",
+    "m": 5,
+    "v": 2000,
+    "parcelas": 1
+   },
+   {
+    "l": "Escritório de advocacia",
+    "m": 5,
+    "v": 250000,
+    "parcelas": 40
+   },
+   {
+    "l": "Escritório de contabilidade",
+    "m": 5,
+    "v": 200000,
+    "parcelas": 60
+   },
+   {
+    "l": "Pesquisa de mercado",
+    "m": 8,
+    "v": 35000,
+    "parcelas": 1
+   },
+   {
+    "l": "Pró-labore do incorporador",
+    "m": 9,
+    "v": 600000,
+    "parcelas": 40
+   },
+   {
+    "l": "Registro do memorial de incorporação",
+    "m": 11,
+    "v": 15000,
+    "parcelas": 1
+   },
+   {
+    "l": "Custo fixo escritório de incorporação",
+    "m": 5,
+    "v": 450000,
+    "parcelas": 30
+   },
+   {
+    "l": "Laudo de sondagem",
+    "m": 8,
+    "v": 30000,
+    "parcelas": 1
+   },
+   {
+    "l": "Taxa de aprovação",
+    "m": 9,
+    "v": 34652,
+    "parcelas": 1
+   },
+   {
+    "l": "Mentoria",
+    "m": 5,
+    "v": 262000,
+    "parcelas": 24
+   },
+   {
+    "l": "Individualização e abertura de matrículas",
+    "m": 68,
+    "v": 160000,
+    "parcelas": 1
+   }
+  ]
+ },
+ "obra": {
+  "inicio_modo": "LANCAMENTO",
+  "inicio_meses": 6,
+  "prazo": 48,
+  "curva_padrao": "ALTO",
+  "dist_modo": "LINEAR",
+  "dist": [],
+  "tipo_produto": "MEDIO",
+  "custo_m2_equiv": 3217.26,
+  "proj_por_m2": 140,
+  "infra_por_m2": 2242.6,
+  "compl": [
+   {
+    "qnt": 1,
+    "item": "Paisagismo",
+    "vunit": 800000
+   },
+   {
+    "qnt": 1,
+    "item": "Decoração / Equipamentos de Áreas Comuns",
+    "vunit": 300000
+   },
+   {
+    "qnt": 1,
+    "item": "Academia",
+    "vunit": 200000
+   },
+   {
+    "qnt": 1,
+    "item": "Piscina",
+    "vunit": 250000
+   },
+   {
+    "qnt": 2,
+    "item": "Elevador",
+    "vunit": 150000
+   },
+   {
+    "qnt": 1,
+    "item": "Esquadrias (valor extra)",
+    "forma": "OBRA",
+    "vunit": 950000
+   },
+   {
+    "qnt": 1,
+    "item": "Piso aquecido",
+    "forma": "OBRA",
+    "vunit": 850000
+   }
+  ],
+  "comuns": [
+   {
+    "l": "Circulação garagem subsolo",
+    "area": 370,
+    "coef": 0.7
+   },
+   {
+    "l": "Circulação pavimento garagem",
+    "area": 170,
+    "coef": 0.6
+   },
+   {
+    "l": "AUC total do prédio",
+    "area": 720,
+    "coef": 1
+   },
+   {
+    "l": "Vagas de garagem",
+    "area": 515,
+    "coef": 0.7
+   },
+   {
+    "l": "Hall do prédio",
+    "area": 50,
+    "coef": 1.1
+   },
+   {
+    "l": "Área de lazer / Rooftop / Piscina",
+    "area": 150,
+    "coef": 1.1
+   },
+   {
+    "l": "Casa de máquina",
+    "area": 60,
+    "coef": 0.5
+   }
+  ],
+  "proj_itens": [
+   {
+    "qnt": 1,
+    "item": "Projeto estrutural",
+    "forma": "PARCELAS",
+    "vunit": 150000,
+    "parcelas": 24,
+    "mes_inicio": 12
+   },
+   {
+    "qnt": 1,
+    "item": "Projeto hidrossanitário",
+    "forma": "PARCELAS",
+    "vunit": 100000,
+    "parcelas": 24,
+    "mes_inicio": 12
+   },
+   {
+    "qnt": 1,
+    "item": "Projeto arquitetônico",
+    "forma": "PARCELAS",
+    "vunit": 200000,
+    "parcelas": 36,
+    "mes_inicio": 4
+   },
+   {
+    "qnt": 1,
+    "item": "Renderizações, imagens, paisagismo, interiores",
+    "forma": "OBRA",
+    "vunit": 250000
+   }
+  ],
+  "infra_itens": [
+   {
+    "qnt": 1,
+    "item": "Infraestrutura - Fundações",
+    "forma": "OBRA",
+    "vunit": 1600000
+   }
+  ],
+  "taxa_adm_pct": 0.04,
+  "adm_forma": "MANUAL",
+  "adm_sched": [
+   {
+    "m": 20,
+    "v": 18582.043916666666
+   },
+   {
+    "m": 21,
+    "v": 18582.043916666666
+   },
+   {
+    "m": 22,
+    "v": 18582.043916666666
+   },
+   {
+    "m": 23,
+    "v": 18582.043916666666
+   },
+   {
+    "m": 24,
+    "v": 18582.043916666666
+   },
+   {
+    "m": 25,
+    "v": 18582.043916666666
+   },
+   {
+    "m": 26,
+    "v": 18582.043916666666
+   },
+   {
+    "m": 27,
+    "v": 18582.043916666666
+   },
+   {
+    "m": 28,
+    "v": 18582.043916666666
+   },
+   {
+    "m": 29,
+    "v": 18582.043916666666
+   },
+   {
+    "m": 30,
+    "v": 18582.043916666666
+   },
+   {
+    "m": 31,
+    "v": 18582.043916666666
+   },
+   {
+    "m": 32,
+    "v": 18582.043916666666
+   },
+   {
+    "m": 33,
+    "v": 18582.043916666666
+   },
+   {
+    "m": 34,
+    "v": 18582.043916666666
+   },
+   {
+    "m": 35,
+    "v": 18582.043916666666
+   },
+   {
+    "m": 36,
+    "v": 18582.043916666666
+   },
+   {
+    "m": 37,
+    "v": 18582.043916666666
+   },
+   {
+    "m": 38,
+    "v": 18582.043916666666
+   },
+   {
+    "m": 39,
+    "v": 18582.043916666666
+   },
+   {
+    "m": 40,
+    "v": 18582.043916666666
+   },
+   {
+    "m": 41,
+    "v": 18582.043916666666
+   },
+   {
+    "m": 42,
+    "v": 18582.043916666666
+   },
+   {
+    "m": 43,
+    "v": 18582.043916666666
+   },
+   {
+    "m": 44,
+    "v": 18582.043916666666
+   },
+   {
+    "m": 45,
+    "v": 18582.043916666666
+   },
+   {
+    "m": 46,
+    "v": 18582.043916666666
+   },
+   {
+    "m": 47,
+    "v": 18582.043916666666
+   },
+   {
+    "m": 48,
+    "v": 18582.043916666666
+   },
+   {
+    "m": 49,
+    "v": 18582.043916666666
+   },
+   {
+    "m": 50,
+    "v": 18582.043916666666
+   },
+   {
+    "m": 51,
+    "v": 18582.043916666666
+   },
+   {
+    "m": 52,
+    "v": 18582.043916666666
+   },
+   {
+    "m": 53,
+    "v": 18582.043916666666
+   },
+   {
+    "m": 54,
+    "v": 18582.043916666666
+   },
+   {
+    "m": 55,
+    "v": 18582.043916666666
+   },
+   {
+    "m": 56,
+    "v": 18582.043916666666
+   },
+   {
+    "m": 57,
+    "v": 18582.043916666666
+   },
+   {
+    "m": 58,
+    "v": 18582.043916666666
+   },
+   {
+    "m": 59,
+    "v": 18582.043916666666
+   },
+   {
+    "m": 60,
+    "v": 18582.043916666666
+   },
+   {
+    "m": 61,
+    "v": 18582.043916666666
+   },
+   {
+    "m": 62,
+    "v": 18582.043916666666
+   },
+   {
+    "m": 63,
+    "v": 18582.043916666666
+   },
+   {
+    "m": 64,
+    "v": 18582.043916666666
+   },
+   {
+    "m": 65,
+    "v": 18582.043916666666
+   },
+   {
+    "m": 66,
+    "v": 18582.043916666666
+   },
+   {
+    "m": 67,
+    "v": 18582.043916666666
+   }
+  ],
+  "manutencao_pct": 0.015,
+  "manutencao_mes": 70
+ },
+ "lancamento_mes": 14,
+ "vmi": {
+  "marketing_pct": 0.04,
+  "juros_fin_mensal": 0.02,
+  "tma_anual": "",
+  "fin_pct": "",
+  "fin_modo": "PCT_OBRA",
+  "fin_custos_pct": 0.05,
+  "fin_min_obra_pct": 0.6,
+  "fin_min_vendas_pct": 0.3
+ },
+ "vendas": [
+  {
+   "nome": "Tipologia 2 Suítes + 1Q  -  70/30",
+   "tipo": "PADRAO",
+   "plano": {
+    "nome": "70/30",
+    "limite": "FIM_OBRA",
+    "ato": {
+     "on": false,
+     "parcelas": 1,
+     "pct": 0
+    },
+    "entrada": {
+     "on": true,
+     "parcelas": 1,
+     "pct": 0.3
+    },
+    "parc": {
+     "mensal": {
+      "on": true,
+      "parcelas": 48,
+      "pct": 0.4
+     },
+     "trimestral": {
+      "on": false,
+      "parcelas": 4,
+      "pct": 0
+     },
+     "semestral": {
+      "on": false,
+      "parcelas": 2,
+      "pct": 0
+     },
+     "anual": {
+      "on": false,
+      "parcelas": 1,
+      "pct": 0
+     }
+    },
+    "carencia_on": false,
+    "carencia_meses": 0,
+    "baloes_on": false,
+    "baloes": [],
+    "comissao_on": false,
+    "comissao_pct": 0,
+    "repasse": {
+     "tipo": "CONVENCIONAL",
+     "parcelas": 1
+    }
+   },
+   "tipologia": 0,
+   "quantidade": 1,
+   "velocidade": [
+    {
+     "m": 14,
+     "dist": 0,
+     "merc": 0.166667
+    },
+    {
+     "m": 15,
+     "dist": 0,
+     "merc": 0.166667
+    },
+    {
+     "m": 16,
+     "dist": 0,
+     "merc": 0.166667
+    },
+    {
+     "m": 17,
+     "dist": 0,
+     "merc": 0.166667
+    },
+    {
+     "m": 18,
+     "dist": 0,
+     "merc": 0.166667
+    },
+    {
+     "m": 19,
+     "dist": 0,
+     "merc": 0.166667
+    }
+   ],
+   "desconto_pct": 0,
+   "repasse_pos_obra": 3
+  },
+  {
+   "nome": "Tipologia 2 Suítes + 1Q  -  60/40",
+   "tipo": "PADRAO",
+   "plano": {
+    "nome": "60/40",
+    "limite": "LIVRE",
+    "ato": {
+     "on": false,
+     "parcelas": 1,
+     "pct": 0
+    },
+    "entrada": {
+     "on": true,
+     "parcelas": 1,
+     "pct": 0.3
+    },
+    "parc": {
+     "mensal": {
+      "on": true,
+      "parcelas": 48,
+      "pct": 0.3
+     },
+     "trimestral": {
+      "on": false,
+      "parcelas": 4,
+      "pct": 0
+     },
+     "semestral": {
+      "on": false,
+      "parcelas": 2,
+      "pct": 0
+     },
+     "anual": {
+      "on": false,
+      "parcelas": 1,
+      "pct": 0
+     }
+    },
+    "carencia_on": false,
+    "carencia_meses": 0,
+    "baloes_on": false,
+    "baloes": [],
+    "comissao_on": false,
+    "comissao_pct": 0,
+    "repasse": {
+     "tipo": "CONVENCIONAL",
+     "parcelas": 1
+    }
+   },
+   "tipologia": 1,
+   "quantidade": 2,
+   "velocidade": [
+    {
+     "m": 14,
+     "dist": 0,
+     "merc": 0.166667
+    },
+    {
+     "m": 15,
+     "dist": 0,
+     "merc": 0.166667
+    },
+    {
+     "m": 16,
+     "dist": 0,
+     "merc": 0.166667
+    },
+    {
+     "m": 17,
+     "dist": 0,
+     "merc": 0.166667
+    },
+    {
+     "m": 18,
+     "dist": 0,
+     "merc": 0.166667
+    },
+    {
+     "m": 19,
+     "dist": 0,
+     "merc": 0.166667
+    }
+   ],
+   "desconto_pct": 0,
+   "repasse_pos_obra": 3
+  },
+  {
+   "nome": "Tipologia 2 Suítes + 1Q  -  50/50",
+   "tipo": "PADRAO",
+   "plano": {
+    "nome": "50/50",
+    "limite": "LIVRE",
+    "ato": {
+     "on": false,
+     "parcelas": 1,
+     "pct": 0
+    },
+    "entrada": {
+     "on": true,
+     "parcelas": 1,
+     "pct": 0.3
+    },
+    "parc": {
+     "mensal": {
+      "on": true,
+      "parcelas": 48,
+      "pct": 0.2
+     },
+     "trimestral": {
+      "on": false,
+      "parcelas": 4,
+      "pct": 0
+     },
+     "semestral": {
+      "on": false,
+      "parcelas": 2,
+      "pct": 0
+     },
+     "anual": {
+      "on": false,
+      "parcelas": 1,
+      "pct": 0
+     }
+    },
+    "carencia_on": false,
+    "carencia_meses": 0,
+    "baloes_on": false,
+    "baloes": [],
+    "comissao_on": false,
+    "comissao_pct": 0,
+    "repasse": {
+     "tipo": "CONVENCIONAL",
+     "parcelas": 1
+    }
+   },
+   "tipologia": 2,
+   "quantidade": 1,
+   "velocidade": [
+    {
+     "m": 14,
+     "dist": 0,
+     "merc": 0.166667
+    },
+    {
+     "m": 15,
+     "dist": 0,
+     "merc": 0.166667
+    },
+    {
+     "m": 16,
+     "dist": 0,
+     "merc": 0.166667
+    },
+    {
+     "m": 17,
+     "dist": 0,
+     "merc": 0.166667
+    },
+    {
+     "m": 18,
+     "dist": 0,
+     "merc": 0.166667
+    },
+    {
+     "m": 19,
+     "dist": 0,
+     "merc": 0.166667
+    }
+   ],
+   "desconto_pct": 0,
+   "repasse_pos_obra": 3
+  },
+  {
+   "nome": "Tipologia 2 Suítes + 1Q - 40/60",
+   "tipo": "PADRAO",
+   "plano": {
+    "nome": "40/60",
+    "limite": "LIVRE",
+    "ato": {
+     "on": false,
+     "parcelas": 1,
+     "pct": 0
+    },
+    "entrada": {
+     "on": true,
+     "parcelas": 1,
+     "pct": 0.3
+    },
+    "parc": {
+     "mensal": {
+      "on": true,
+      "parcelas": 48,
+      "pct": 0.1
+     },
+     "trimestral": {
+      "on": false,
+      "parcelas": 4,
+      "pct": 0
+     },
+     "semestral": {
+      "on": false,
+      "parcelas": 2,
+      "pct": 0
+     },
+     "anual": {
+      "on": false,
+      "parcelas": 1,
+      "pct": 0
+     }
+    },
+    "carencia_on": false,
+    "carencia_meses": 0,
+    "baloes_on": false,
+    "baloes": [],
+    "comissao_on": false,
+    "comissao_pct": 0,
+    "repasse": {
+     "tipo": "CONVENCIONAL",
+     "parcelas": 1
+    }
+   },
+   "tipologia": 3,
+   "quantidade": 2,
+   "velocidade": [
+    {
+     "m": 14,
+     "dist": 0,
+     "merc": 0.166667
+    },
+    {
+     "m": 15,
+     "dist": 0,
+     "merc": 0.166667
+    },
+    {
+     "m": 16,
+     "dist": 0,
+     "merc": 0.166667
+    },
+    {
+     "m": 17,
+     "dist": 0,
+     "merc": 0.166667
+    },
+    {
+     "m": 18,
+     "dist": 0,
+     "merc": 0.166667
+    },
+    {
+     "m": 19,
+     "dist": 0,
+     "merc": 0.166667
+    }
+   ],
+   "desconto_pct": 0,
+   "repasse_pos_obra": 3
+  },
+  {
+   "nome": "Tipologia 2 Suítes + 1Q - 30/70",
+   "tipo": "PADRAO",
+   "plano": {
+    "nome": "30/70",
+    "limite": "LIVRE",
+    "ato": {
+     "on": false,
+     "parcelas": 1,
+     "pct": 0
+    },
+    "entrada": {
+     "on": true,
+     "parcelas": 1,
+     "pct": 0.15
+    },
+    "parc": {
+     "mensal": {
+      "on": true,
+      "parcelas": 48,
+      "pct": 0.15
+     },
+     "trimestral": {
+      "on": false,
+      "parcelas": 4,
+      "pct": 0
+     },
+     "semestral": {
+      "on": false,
+      "parcelas": 2,
+      "pct": 0
+     },
+     "anual": {
+      "on": false,
+      "parcelas": 1,
+      "pct": 0
+     }
+    },
+    "carencia_on": false,
+    "carencia_meses": 0,
+    "baloes_on": false,
+    "baloes": [],
+    "comissao_on": false,
+    "comissao_pct": 0,
+    "repasse": {
+     "tipo": "CONVENCIONAL",
+     "parcelas": 1
+    }
+   },
+   "tipologia": 4,
+   "quantidade": 1,
+   "velocidade": [
+    {
+     "m": 14,
+     "dist": 0,
+     "merc": 0.166667
+    },
+    {
+     "m": 15,
+     "dist": 0,
+     "merc": 0.166667
+    },
+    {
+     "m": 16,
+     "dist": 0,
+     "merc": 0.166667
+    },
+    {
+     "m": 17,
+     "dist": 0,
+     "merc": 0.166667
+    },
+    {
+     "m": 18,
+     "dist": 0,
+     "merc": 0.166667
+    },
+    {
+     "m": 19,
+     "dist": 0,
+     "merc": 0.166667
+    }
+   ],
+   "desconto_pct": 0,
+   "repasse_pos_obra": 3
+  },
+  {
+   "nome": "Tipologia 2 Suítes + 1Q -  À Vista ",
+   "tipo": "PADRAO",
+   "plano": {
+    "nome": "À Vista",
+    "limite": "LIVRE",
+    "ato": {
+     "on": false,
+     "parcelas": 1,
+     "pct": 0
+    },
+    "entrada": {
+     "on": true,
+     "parcelas": 1,
+     "pct": 0.3
+    },
+    "parc": {
+     "mensal": {
+      "on": true,
+      "parcelas": 10,
+      "pct": 0.7
+     },
+     "trimestral": {
+      "on": false,
+      "parcelas": 4,
+      "pct": 0
+     },
+     "semestral": {
+      "on": false,
+      "parcelas": 2,
+      "pct": 0
+     },
+     "anual": {
+      "on": false,
+      "parcelas": 1,
+      "pct": 0
+     }
+    },
+    "carencia_on": false,
+    "carencia_meses": 0,
+    "baloes_on": false,
+    "baloes": [],
+    "comissao_on": false,
+    "comissao_pct": 0,
+    "repasse": {
+     "tipo": "CONVENCIONAL",
+     "parcelas": 1
+    }
+   },
+   "tipologia": 5,
+   "quantidade": 2,
+   "velocidade": [
+    {
+     "m": 14,
+     "dist": 0,
+     "merc": 0.333333
+    },
+    {
+     "m": 15,
+     "dist": 0,
+     "merc": 0.333333
+    },
+    {
+     "m": 16,
+     "dist": 0,
+     "merc": 0.333333
+    }
+   ],
+   "desconto_pct": 0,
+   "repasse_pos_obra": 3
+  },
+  {
+   "nome": "Tipologia 4 suítes - Casa suspensa - 70/30",
+   "tipo": "PADRAO",
+   "plano": {
+    "nome": "70/30",
+    "limite": "FIM_OBRA",
+    "ato": {
+     "on": false,
+     "parcelas": 1,
+     "pct": 0
+    },
+    "entrada": {
+     "on": true,
+     "parcelas": 1,
+     "pct": 0.3
+    },
+    "parc": {
+     "mensal": {
+      "on": true,
+      "parcelas": 48,
+      "pct": 0.4
+     },
+     "trimestral": {
+      "on": false,
+      "parcelas": 4,
+      "pct": 0
+     },
+     "semestral": {
+      "on": false,
+      "parcelas": 2,
+      "pct": 0
+     },
+     "anual": {
+      "on": false,
+      "parcelas": 1,
+      "pct": 0
+     }
+    },
+    "carencia_on": false,
+    "carencia_meses": 0,
+    "baloes_on": false,
+    "baloes": [],
+    "comissao_on": false,
+    "comissao_pct": 0,
+    "repasse": {
+     "tipo": "CONVENCIONAL",
+     "parcelas": 1
+    }
+   },
+   "tipologia": 6,
+   "quantidade": 2,
+   "velocidade": [
+    {
+     "m": 14,
+     "dist": 0,
+     "merc": 0.166667
+    },
+    {
+     "m": 15,
+     "dist": 0,
+     "merc": 0.166667
+    },
+    {
+     "m": 16,
+     "dist": 0,
+     "merc": 0.166667
+    },
+    {
+     "m": 17,
+     "dist": 0,
+     "merc": 0.166667
+    },
+    {
+     "m": 18,
+     "dist": 0,
+     "merc": 0.166667
+    },
+    {
+     "m": 19,
+     "dist": 0,
+     "merc": 0.166667
+    }
+   ],
+   "desconto_pct": 0,
+   "repasse_pos_obra": 3
+  },
+  {
+   "nome": "Tipologia 4 suítes - Casa suspensa - 60/40",
+   "tipo": "PADRAO",
+   "plano": {
+    "nome": "60/40",
+    "limite": "LIVRE",
+    "ato": {
+     "on": false,
+     "parcelas": 1,
+     "pct": 0
+    },
+    "entrada": {
+     "on": true,
+     "parcelas": 1,
+     "pct": 0.3
+    },
+    "parc": {
+     "mensal": {
+      "on": true,
+      "parcelas": 48,
+      "pct": 0.3
+     },
+     "trimestral": {
+      "on": false,
+      "parcelas": 4,
+      "pct": 0
+     },
+     "semestral": {
+      "on": false,
+      "parcelas": 2,
+      "pct": 0
+     },
+     "anual": {
+      "on": false,
+      "parcelas": 1,
+      "pct": 0
+     }
+    },
+    "carencia_on": false,
+    "carencia_meses": 0,
+    "baloes_on": false,
+    "baloes": [],
+    "comissao_on": false,
+    "comissao_pct": 0,
+    "repasse": {
+     "tipo": "CONVENCIONAL",
+     "parcelas": 1
+    }
+   },
+   "tipologia": 7,
+   "quantidade": 1,
+   "velocidade": [
+    {
+     "m": 14,
+     "dist": 0,
+     "merc": 0.166667
+    },
+    {
+     "m": 15,
+     "dist": 0,
+     "merc": 0.166667
+    },
+    {
+     "m": 16,
+     "dist": 0,
+     "merc": 0.166667
+    },
+    {
+     "m": 17,
+     "dist": 0,
+     "merc": 0.166667
+    },
+    {
+     "m": 18,
+     "dist": 0,
+     "merc": 0.166667
+    },
+    {
+     "m": 19,
+     "dist": 0,
+     "merc": 0.166667
+    }
+   ],
+   "desconto_pct": 0,
+   "repasse_pos_obra": 3
+  },
+  {
+   "nome": "Tipologia 4 suítes - Casa suspensa - 50/50",
+   "tipo": "PADRAO",
+   "plano": {
+    "nome": "50/50",
+    "limite": "LIVRE",
+    "ato": {
+     "on": false,
+     "parcelas": 1,
+     "pct": 0
+    },
+    "entrada": {
+     "on": true,
+     "parcelas": 1,
+     "pct": 0.3
+    },
+    "parc": {
+     "mensal": {
+      "on": true,
+      "parcelas": 48,
+      "pct": 0.2
+     },
+     "trimestral": {
+      "on": false,
+      "parcelas": 4,
+      "pct": 0
+     },
+     "semestral": {
+      "on": false,
+      "parcelas": 2,
+      "pct": 0
+     },
+     "anual": {
+      "on": false,
+      "parcelas": 1,
+      "pct": 0
+     }
+    },
+    "carencia_on": false,
+    "carencia_meses": 0,
+    "baloes_on": false,
+    "baloes": [],
+    "comissao_on": false,
+    "comissao_pct": 0,
+    "repasse": {
+     "tipo": "CONVENCIONAL",
+     "parcelas": 1
+    }
+   },
+   "tipologia": 8,
+   "quantidade": 1,
+   "velocidade": [
+    {
+     "m": 14,
+     "dist": 0,
+     "merc": 0.166667
+    },
+    {
+     "m": 15,
+     "dist": 0,
+     "merc": 0.166667
+    },
+    {
+     "m": 16,
+     "dist": 0,
+     "merc": 0.166667
+    },
+    {
+     "m": 17,
+     "dist": 0,
+     "merc": 0.166667
+    },
+    {
+     "m": 18,
+     "dist": 0,
+     "merc": 0.166667
+    },
+    {
+     "m": 19,
+     "dist": 0,
+     "merc": 0.166667
+    }
+   ],
+   "desconto_pct": 0,
+   "repasse_pos_obra": 3
+  },
+  {
+   "nome": "Tipologia 4 suítes - Casa suspensa - 40/60",
+   "tipo": "PADRAO",
+   "plano": {
+    "nome": "40/60",
+    "limite": "LIVRE",
+    "ato": {
+     "on": false,
+     "parcelas": 1,
+     "pct": 0
+    },
+    "entrada": {
+     "on": true,
+     "parcelas": 1,
+     "pct": 0.3
+    },
+    "parc": {
+     "mensal": {
+      "on": true,
+      "parcelas": 48,
+      "pct": 0.1
+     },
+     "trimestral": {
+      "on": false,
+      "parcelas": 4,
+      "pct": 0
+     },
+     "semestral": {
+      "on": false,
+      "parcelas": 2,
+      "pct": 0
+     },
+     "anual": {
+      "on": false,
+      "parcelas": 1,
+      "pct": 0
+     }
+    },
+    "carencia_on": false,
+    "carencia_meses": 0,
+    "baloes_on": false,
+    "baloes": [],
+    "comissao_on": false,
+    "comissao_pct": 0,
+    "repasse": {
+     "tipo": "CONVENCIONAL",
+     "parcelas": 1
+    }
+   },
+   "tipologia": 9,
+   "quantidade": 1,
+   "velocidade": [
+    {
+     "m": 14,
+     "dist": 0,
+     "merc": 0.333333
+    },
+    {
+     "m": 15,
+     "dist": 0,
+     "merc": 0.333333
+    },
+    {
+     "m": 16,
+     "dist": 0,
+     "merc": 0.333333
+    }
+   ],
+   "desconto_pct": 0,
+   "repasse_pos_obra": 3
+  },
+  {
+   "nome": "Tipologia 4 suítes - Casa suspensa - 30/70",
+   "tipo": "PADRAO",
+   "plano": {
+    "nome": "30/70",
+    "limite": "LIVRE",
+    "ato": {
+     "on": false,
+     "parcelas": 1,
+     "pct": 0
+    },
+    "entrada": {
+     "on": true,
+     "parcelas": 1,
+     "pct": 0.15
+    },
+    "parc": {
+     "mensal": {
+      "on": true,
+      "parcelas": 48,
+      "pct": 0.15
+     },
+     "trimestral": {
+      "on": false,
+      "parcelas": 4,
+      "pct": 0
+     },
+     "semestral": {
+      "on": false,
+      "parcelas": 2,
+      "pct": 0
+     },
+     "anual": {
+      "on": false,
+      "parcelas": 1,
+      "pct": 0
+     }
+    },
+    "carencia_on": false,
+    "carencia_meses": 0,
+    "baloes_on": false,
+    "baloes": [],
+    "comissao_on": false,
+    "comissao_pct": 0,
+    "repasse": {
+     "tipo": "CONVENCIONAL",
+     "parcelas": 1
+    }
+   },
+   "tipologia": 10,
+   "quantidade": 1,
+   "velocidade": [
+    {
+     "m": 14,
+     "dist": 0,
+     "merc": 0.166667
+    },
+    {
+     "m": 15,
+     "dist": 0,
+     "merc": 0.166667
+    },
+    {
+     "m": 16,
+     "dist": 0,
+     "merc": 0.166667
+    },
+    {
+     "m": 17,
+     "dist": 0,
+     "merc": 0.166667
+    },
+    {
+     "m": 18,
+     "dist": 0,
+     "merc": 0.166667
+    },
+    {
+     "m": 19,
+     "dist": 0,
+     "merc": 0.166667
+    }
+   ],
+   "desconto_pct": 0,
+   "repasse_pos_obra": 3
+  },
+  {
+   "nome": "Tipologia 4 suítes - Casa suspensa - À Vista ",
+   "tipo": "PADRAO",
+   "plano": {
+    "nome": "À Vista",
+    "limite": "LIVRE",
+    "ato": {
+     "on": false,
+     "parcelas": 1,
+     "pct": 0
+    },
+    "entrada": {
+     "on": true,
+     "parcelas": 1,
+     "pct": 0.3
+    },
+    "parc": {
+     "mensal": {
+      "on": true,
+      "parcelas": 10,
+      "pct": 0.7
+     },
+     "trimestral": {
+      "on": false,
+      "parcelas": 4,
+      "pct": 0
+     },
+     "semestral": {
+      "on": false,
+      "parcelas": 2,
+      "pct": 0
+     },
+     "anual": {
+      "on": false,
+      "parcelas": 1,
+      "pct": 0
+     }
+    },
+    "carencia_on": false,
+    "carencia_meses": 0,
+    "baloes_on": false,
+    "baloes": [],
+    "comissao_on": false,
+    "comissao_pct": 0,
+    "repasse": {
+     "tipo": "CONVENCIONAL",
+     "parcelas": 1
+    }
+   },
+   "tipologia": 11,
+   "quantidade": 1,
+   "velocidade": [
+    {
+     "m": 14,
+     "dist": 0,
+     "merc": 0.333333
+    },
+    {
+     "m": 15,
+     "dist": 0,
+     "merc": 0.333333
+    },
+    {
+     "m": 16,
+     "dist": 0,
+     "merc": 0.333333
+    }
+   ],
+   "desconto_pct": 0,
+   "repasse_pos_obra": 3
+  },
+  {
+   "nome": "Sala comercial 01 ",
+   "tipo": "PADRAO",
+   "plano": {
+    "nome": "50/50",
+    "limite": "LIVRE",
+    "ato": {
+     "on": false,
+     "parcelas": 1,
+     "pct": 0
+    },
+    "entrada": {
+     "on": true,
+     "parcelas": 1,
+     "pct": 0.3
+    },
+    "parc": {
+     "mensal": {
+      "on": true,
+      "parcelas": 48,
+      "pct": 0.2
+     },
+     "trimestral": {
+      "on": false,
+      "parcelas": 4,
+      "pct": 0
+     },
+     "semestral": {
+      "on": false,
+      "parcelas": 2,
+      "pct": 0
+     },
+     "anual": {
+      "on": false,
+      "parcelas": 1,
+      "pct": 0
+     }
+    },
+    "carencia_on": false,
+    "carencia_meses": 0,
+    "baloes_on": false,
+    "baloes": [],
+    "comissao_on": false,
+    "comissao_pct": 0,
+    "repasse": {
+     "tipo": "CONVENCIONAL",
+     "parcelas": 1
+    }
+   },
+   "tipologia": 12,
+   "quantidade": 1,
+   "velocidade": [
+    {
+     "m": 14,
+     "dist": 0,
+     "merc": 0.166667
+    },
+    {
+     "m": 15,
+     "dist": 0,
+     "merc": 0.166667
+    },
+    {
+     "m": 16,
+     "dist": 0,
+     "merc": 0.166667
+    },
+    {
+     "m": 17,
+     "dist": 0,
+     "merc": 0.166667
+    },
+    {
+     "m": 18,
+     "dist": 0,
+     "merc": 0.166667
+    },
+    {
+     "m": 19,
+     "dist": 0,
+     "merc": 0.166667
+    }
+   ],
+   "desconto_pct": 0,
+   "repasse_pos_obra": 3
+  },
+  {
+   "nome": "Sala comercia 02 ",
+   "tipo": "PADRAO",
+   "plano": {
+    "nome": "50/50",
+    "limite": "LIVRE",
+    "ato": {
+     "on": false,
+     "parcelas": 1,
+     "pct": 0
+    },
+    "entrada": {
+     "on": true,
+     "parcelas": 1,
+     "pct": 0.3
+    },
+    "parc": {
+     "mensal": {
+      "on": true,
+      "parcelas": 48,
+      "pct": 0.2
+     },
+     "trimestral": {
+      "on": false,
+      "parcelas": 4,
+      "pct": 0
+     },
+     "semestral": {
+      "on": false,
+      "parcelas": 2,
+      "pct": 0
+     },
+     "anual": {
+      "on": false,
+      "parcelas": 1,
+      "pct": 0
+     }
+    },
+    "carencia_on": false,
+    "carencia_meses": 0,
+    "baloes_on": false,
+    "baloes": [],
+    "comissao_on": false,
+    "comissao_pct": 0,
+    "repasse": {
+     "tipo": "CONVENCIONAL",
+     "parcelas": 1
+    }
+   },
+   "tipologia": 13,
+   "quantidade": 1,
+   "velocidade": [
+    {
+     "m": 14,
+     "dist": 0,
+     "merc": 0.166667
+    },
+    {
+     "m": 15,
+     "dist": 0,
+     "merc": 0.166667
+    },
+    {
+     "m": 16,
+     "dist": 0,
+     "merc": 0.166667
+    },
+    {
+     "m": 17,
+     "dist": 0,
+     "merc": 0.166667
+    },
+    {
+     "m": 18,
+     "dist": 0,
+     "merc": 0.166667
+    },
+    {
+     "m": 19,
+     "dist": 0,
+     "merc": 0.166667
+    }
+   ],
+   "desconto_pct": 0,
+   "repasse_pos_obra": 3
+  },
+  {
+   "nome": "Sala comercial 03 ",
+   "tipo": "PADRAO",
+   "plano": {
+    "nome": "50/50",
+    "limite": "LIVRE",
+    "ato": {
+     "on": false,
+     "parcelas": 1,
+     "pct": 0
+    },
+    "entrada": {
+     "on": true,
+     "parcelas": 1,
+     "pct": 0.3
+    },
+    "parc": {
+     "mensal": {
+      "on": true,
+      "parcelas": 48,
+      "pct": 0.2
+     },
+     "trimestral": {
+      "on": false,
+      "parcelas": 4,
+      "pct": 0
+     },
+     "semestral": {
+      "on": false,
+      "parcelas": 2,
+      "pct": 0
+     },
+     "anual": {
+      "on": false,
+      "parcelas": 1,
+      "pct": 0
+     }
+    },
+    "carencia_on": false,
+    "carencia_meses": 0,
+    "baloes_on": false,
+    "baloes": [],
+    "comissao_on": false,
+    "comissao_pct": 0,
+    "repasse": {
+     "tipo": "CONVENCIONAL",
+     "parcelas": 1
+    }
+   },
+   "tipologia": 14,
+   "quantidade": 1,
+   "velocidade": [
+    {
+     "m": 14,
+     "dist": 0,
+     "merc": 0.166667
+    },
+    {
+     "m": 15,
+     "dist": 0,
+     "merc": 0.166667
+    },
+    {
+     "m": 16,
+     "dist": 0,
+     "merc": 0.166667
+    },
+    {
+     "m": 17,
+     "dist": 0,
+     "merc": 0.166667
+    },
+    {
+     "m": 18,
+     "dist": 0,
+     "merc": 0.166667
+    },
+    {
+     "m": 19,
+     "dist": 0,
+     "merc": 0.166667
+    }
+   ],
+   "desconto_pct": 0,
+   "repasse_pos_obra": 3
+  },
+  {
+   "nome": "Sala Clínica - Permuta ",
+   "tipo": "PADRAO",
+   "plano": {
+    "nome": "Plano da venda",
+    "limite": "LIVRE",
+    "ato": {
+     "on": false,
+     "parcelas": 1,
+     "pct": 0
+    },
+    "entrada": {
+     "on": true,
+     "parcelas": 1,
+     "pct": 0
+    },
+    "parc": {
+     "mensal": {
+      "on": false,
+      "parcelas": 12,
+      "pct": 0
+     },
+     "trimestral": {
+      "on": false,
+      "parcelas": 4,
+      "pct": 0
+     },
+     "semestral": {
+      "on": false,
+      "parcelas": 2,
+      "pct": 0
+     },
+     "anual": {
+      "on": false,
+      "parcelas": 1,
+      "pct": 0
+     }
+    },
+    "carencia_on": false,
+    "carencia_meses": 0,
+    "baloes_on": false,
+    "baloes": [],
+    "comissao_on": false,
+    "comissao_pct": 0,
+    "repasse": {
+     "tipo": "CONVENCIONAL",
+     "parcelas": 1
+    }
+   },
+   "tipologia": 15,
+   "quantidade": 0,
+   "velocidade": [],
+   "desconto_pct": 0,
+   "repasse_pos_obra": 3
+  },
+  {
+   "nome": "captação de investidor ",
+   "tipo": "PADRAO",
+   "plano": {
+    "nome": "Plano da venda",
+    "limite": "LIVRE",
+    "ato": {
+     "on": false,
+     "parcelas": 1,
+     "pct": 0
+    },
+    "entrada": {
+     "on": true,
+     "parcelas": 1,
+     "pct": 0.4
+    },
+    "parc": {
+     "mensal": {
+      "on": true,
+      "parcelas": 4,
+      "pct": 0.6
+     },
+     "trimestral": {
+      "on": false,
+      "parcelas": 4,
+      "pct": 0
+     },
+     "semestral": {
+      "on": false,
+      "parcelas": 2,
+      "pct": 0
+     },
+     "anual": {
+      "on": false,
+      "parcelas": 1,
+      "pct": 0
+     }
+    },
+    "carencia_on": false,
+    "carencia_meses": 0,
+    "baloes_on": false,
+    "baloes": [],
+    "comissao_on": false,
+    "comissao_pct": 0,
+    "repasse": {
+     "tipo": "CONVENCIONAL",
+     "parcelas": 1
+    }
+   },
+   "tipologia": 2,
+   "quantidade": 1,
+   "velocidade": [
+    {
+     "m": 10,
+     "dist": 0,
+     "merc": 1
+    }
+   ],
+   "desconto_pct": 0.25,
+   "repasse_pos_obra": 3
+  }
+ ],
+ "comissoes": [
+  {
+   "l": "Comissão de vendas",
+   "pct": 0.05,
+   "forma": "PARCIAL",
+   "sched": [],
+   "desloc": 0
+  },
+  {
+   "l": "Premiação",
+   "pct": 0.005,
+   "forma": "VSO",
+   "sched": [],
+   "desloc": 0
+  }
+ ],
+ "impostos": {
+  "ret_pct": 0.04,
+  "linhas": [
+   {
+    "l": "PIS/Cofins",
+    "pct": 0.0208,
+    "grupo": "RECEITA"
+   },
+   {
+    "l": "ISS",
+    "pct": 0,
+    "grupo": "RECEITA"
+   },
+   {
+    "l": "IRPJ",
+    "pct": 0.0126,
+    "grupo": "RECEITA"
+   },
+   {
+    "l": "CSLL",
+    "pct": 0.0066,
+    "grupo": "RECEITA"
+   }
+  ]
+ },
+ "investidores": [
+  {
+   "nome": "Investidor 1",
+   "aportes": [],
+   "capital": 400000,
+   "rem_anual": 0.2,
+   "mes_entrada": 5,
+   "mes_quitacao": 29,
+   "plano": {
+    "baloes_on": true,
+    "baloes": [
+     {
+      "m": 29,
+      "pct": 1
+     }
+    ]
+   }
+  },
+  {
+   "nome": "Investidor 2",
+   "aportes": [],
+   "capital": 250000,
+   "rem_anual": 0.2,
+   "mes_entrada": 8,
+   "mes_quitacao": 20,
+   "plano": {
+    "baloes_on": true,
+    "baloes": [
+     {
+      "m": 20,
+      "pct": 1
+     }
+    ]
+   }
+  }
+ ],
+ "cron": {
+  "mkt_mes_inicio": 10,
+  "mkt_dist": [
+   0.05,
+   0.05,
+   0.05,
+   0.1,
+   0.1,
+   0.1,
+   0.05,
+   0.05,
+   0.05,
+   0.03
+  ],
+  "mkt_meses": [
+   6,
+   9,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   7,
+   8
+  ]
+ }
+}

@@ -122,6 +122,11 @@ export interface AreaObra {
 export interface Verba {
   nome: string;
   valor: number;
+  /**
+   * Pagamento próprio, fora da curva de obra (ex.: projetos pagos em parcelas antes da obra).
+   * Sem este campo, a verba segue a distribuição da obra.
+   */
+  pagamento?: { mesInicio: number; nParcelas: number };
 }
 
 export interface Obra {
@@ -141,7 +146,14 @@ export interface Obra {
   manutencaoPctObra: number;
   /** Meses depois do último mês de obra em que a manutenção é lançada. */
   manutencaoMesesAposFim: number;
+  /** Mês absoluto da manutenção; quando informado, prevalece sobre manutencaoMesesAposFim. */
+  manutencaoMes?: number;
   taxaAdmPctObra: number;
+  /**
+   * Taxa de administração lançada manualmente, em R$ por mês. Quando informada, substitui
+   * o percentual sobre o fluxo da obra (caixa e DRE usam o mesmo valor).
+   */
+  taxaAdmManual?: MapaMensal;
 }
 
 // ---------------------------------------------------------------- vendas
@@ -159,9 +171,28 @@ export interface PlanoPagamento {
   mensaisPct: number;
   semestraisPct: number;
   anuaisPct: number;
+  trimestraisPct?: number;
   /** Meses depois do fim da obra em que ocorre o repasse (financiamento do comprador). */
   repasseMesesAposObra: number;
   contagemIntermediarias: ContagemIntermediarias;
+  /**
+   * Número fixo de parcelas por periodicidade. Quando informado para um componente, ele deixa
+   * de ser "até o fim da obra" e passa a ter exatamente n parcelas de pct/n:
+   * mensais a partir do mês seguinte à venda; trimestrais/semestrais/anuais em k−1+período, k−1+2·período...
+   * (k = mês da venda), sempre deslocadas pela carência.
+   */
+  nParcelas?: { mensais?: number; trimestrais?: number; semestrais?: number; anuais?: number };
+  /**
+   * FIM_OBRA: parcelas (de componentes com nParcelas) que cairiam depois do fim da obra não são
+   * lançadas; o seu valor vai para o repasse. LIVRE (padrão): sem corte.
+   */
+  limite?: 'LIVRE' | 'FIM_OBRA';
+  /** Meses de carência entre o sinal e o início das parcelas. */
+  carenciaMeses?: number;
+  /** Balões em mês absoluto; um balão anterior ao mês da venda vai para o repasse. */
+  baloes?: { mes: number; pct: number }[];
+  /** Repasse dividido em n parcelas mensais a partir do mês do repasse (padrão 1). */
+  repasseParcelas?: number;
   /** Comissão automática das vendas feitas neste plano. */
   comissao?: ComissaoPlano;
 }
