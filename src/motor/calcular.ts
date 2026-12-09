@@ -7,7 +7,7 @@ import { calcularDespesas } from './despesas';
 import { calcularFinanciamento, calcularInvestidores, mesQuitacaoPadrao } from './financiamento';
 import { acumulado, deMapa, lancar, soma, somar, ultimoMesMapa, zeros, type Vetor } from './vetor';
 
-export const VERSAO_MOTOR = '0.4.0';
+export const VERSAO_MOTOR = '0.5.0';
 
 export type NivelRessalva = 'IMPEDITIVA' | 'OBSERVACAO';
 export interface Ressalva {
