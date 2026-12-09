@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { calcular, type Resultado } from '../src/motor/calcular';
 import { migrar } from '../src/motor/migrar';
 import type { Estudo } from '../src/motor/tipos';
@@ -10,27 +10,21 @@ import { Geral } from './entrada/Geral';
 import { Obra } from './entrada/Obra';
 import { Produto } from './entrada/Produto';
 import { Terrenos } from './entrada/Terrenos';
-import { Vendas } from './entrada/Vendas';
-import { moeda } from './formato';
 import modelo from './modelo-estudo.json';
-import { Dre, FluxoMensal, Resumo, Sensibilidade } from './resultado/Resultados';
+import { FluxoMensal, Sensibilidade } from './resultado/Resultados';
 import { Botao } from './ui';
+import { ETAPAS, ROTULO_SITUACAO, situacaoDaEtapa, type IdEtapa } from './v2/etapas';
+import { AvisoTelaAntiga, CabecalhoEtapa, NavEtapas, Regua } from './v2/moldura';
+import { ResultadoEtapa } from './v2/ResultadoEtapa';
+import { VendasEtapa } from './v2/VendasEtapa';
+import { VisaoGeral } from './v2/VisaoGeral';
+import demoIcone from './v2/demo-icone.json';
+import './v2/estilo-v2.css';
 
-const ABAS = [
-  ['resumo', 'Resumo', 'resultado'],
-  ['fluxo', 'Fluxo mensal', 'resultado'],
-  ['dre', 'DRE', 'resultado'],
-  ['sens', 'Sensibilidade', 'resultado'],
-  ['geral', 'Geral', 'entrada'],
-  ['terrenos', 'Terrenos', 'entrada'],
-  ['produto', 'Produto', 'entrada'],
-  ['obra', 'Obra', 'entrada'],
-  ['vendas', 'Vendas', 'entrada'],
-  ['despesas', 'Despesas e impostos', 'entrada'],
-  ['capital', 'Financiamento e investidores', 'entrada'],
-  ['json', 'JSON', 'entrada'],
-] as const;
-type Aba = (typeof ABAS)[number][0];
+/** Protótipo publicado sem servidor: abre o ÍCONE e desliga salvar. */
+const DEMO = import.meta.env.VITE_DEMO === '1';
+
+
 
 interface Aberto {
   id: string | null;
@@ -74,11 +68,15 @@ function lerArquivo(texto: string, nomeArquivo: string): Estudo {
 }
 
 export function App() {
-  const [autenticado, setAutenticado] = useState<boolean | null>(null);
+  const [autenticado, setAutenticado] = useState<boolean | null>(DEMO ? true : null);
   const [lista, setLista] = useState<ItemLista[]>([]);
-  const [aberto, setAberto] = useState<Aberto | null>(null);
+  const [aberto, setAberto] = useState<Aberto | null>(DEMO ? { id: null, versao: 0, estudo: migrar(structuredClone(demoIcone)) } : null);
   const [sujo, setSujo] = useState(false);
-  const [aba, setAba] = useState<Aba>('resumo');
+  const [aba, setAba] = useState<IdEtapa | 'json'>('visao');
+  const ir = (id: IdEtapa | 'json') => {
+    setAba(id);
+    window.scrollTo({ top: 0 });
+  };
   const [msg, setMsg] = useState<{ tipo: 'ok' | 'erro'; texto: string } | null>(null);
   const [versoes, setVersoes] = useState<Versao[] | null>(null);
 
@@ -96,7 +94,9 @@ export function App() {
       })
       .catch(tratar);
   }, [tratar]);
-  useEffect(recarregarLista, [recarregarLista]);
+  useEffect(() => {
+    if (!DEMO) recarregarLista();
+  }, [recarregarLista]);
 
   useEffect(() => {
     const aviso = (ev: BeforeUnloadEvent) => {
@@ -141,6 +141,10 @@ export function App() {
 
   const salvar = useCallback(async () => {
     if (!aberto) return;
+    if (DEMO) {
+      setMsg({ tipo: 'ok', texto: 'Protótipo: salvar está desligado. As alterações valem só nesta tela.' });
+      return;
+    }
     try {
       const s = aberto.id ? await api.salvar(aberto.id, aberto.versao, aberto.estudo) : await api.criar(aberto.estudo);
       setAberto((a) => (a ? { ...a, id: s.id, versao: s.versao } : a));
@@ -170,7 +174,7 @@ export function App() {
     e.nome = 'Novo estudo';
     setAberto({ id: null, versao: 0, estudo: e });
     setSujo(true);
-    setAba('geral');
+    setAba('datas');
   };
 
   const importar = () => {
@@ -185,7 +189,7 @@ export function App() {
         const e = lerArquivo(await f.text(), f.name);
         setAberto({ id: null, versao: 0, estudo: e });
         setSujo(true);
-        setAba('resumo');
+        setAba('visao');
         setMsg({ tipo: 'ok', texto: 'Importado. Confira e salve.' });
       } catch (e) {
         tratar(e);
@@ -211,163 +215,174 @@ export function App() {
   if (autenticado === false) return <Entrar onOk={recarregarLista} />;
 
   const r = calculo.r;
+  const e = aberto?.estudo;
+  const etapa = ETAPAS.find((x) => x.id === aba);
+  const antiga = (conteudo: ReactNode) => (
+    <>
+      {etapa && <CabecalhoEtapa etapa={etapa} />}
+      <AvisoTelaAntiga />
+      {conteudo}
+    </>
+  );
   return (
-    <div className="app">
-      <aside>
-        <div className="marca">Viabilidade</div>
-        <div className="acoes-lista">
-          <Botao tipo="primario" onClick={novo}>
-            + Novo
-          </Botao>
-          <Botao onClick={importar} title="Arquivo JSON deste sistema ou do EVE v3">
-            Importar
-          </Botao>
-        </div>
-        <nav className="estudos">
-          {lista.map((x) => (
-            <button key={x.id} className={aberto?.id === x.id ? 'ativo' : ''} onClick={() => abrir(x.id)}>
-              <span>{x.nome}</span>
-              <small>
-                v{x.versao} · {new Date(x.atualizadoEm).toLocaleDateString('pt-BR')}
-              </small>
+    <div className="app-v2">
+      <header className="barra">
+        <div className="marca-v2">Viabilidade</div>
+        {aberto && e ? (
+          <div className="barra-estudo">
+            <b>{e.nome}</b>
+            <span>
+              {DEMO ? 'protótipo · dados do ÍCONE' : aberto.id ? `versão ${aberto.versao}` : 'não salvo'}
+              {!DEMO && sujo && ' · alterações não salvas'}
+            </span>
+          </div>
+        ) : (
+          <div className="barra-estudo" />
+        )}
+        <div className="barra-acoes">
+          {aberto && (
+            <>
+              <button className="barra-botao primario" onClick={salvar} disabled={!DEMO && !sujo} title="Ctrl+S">
+                Salvar
+              </button>
+              <button className="barra-botao" onClick={duplicar}>
+                Duplicar
+              </button>
+              <button className="barra-botao" onClick={exportar}>
+                Exportar
+              </button>
+              {aberto.id && (
+                <button className="barra-botao" onClick={() => api.versoes(aberto.id!).then(setVersoes).catch(tratar)}>
+                  Versões
+                </button>
+              )}
+            </>
+          )}
+          {!DEMO && (
+            <button className="barra-botao" onClick={() => api.sair().then(() => setAutenticado(false)).catch(tratar)}>
+              Sair
             </button>
-          ))}
-          {!lista.length && <p className="nota">Nenhum estudo salvo.</p>}
-        </nav>
-        <button
-          className="sair"
-          onClick={() =>
-            api
-              .sair()
-              .then(() => setAutenticado(false))
-              .catch(tratar)
-          }
-        >
-          Sair
-        </button>
+          )}
+        </div>
+      </header>
+
+      <aside className="trilha">
+        {!DEMO && (
+          <div className="trilha-estudos">
+            <select value={aberto?.id ?? ''} onChange={(ev) => ev.target.value && abrir(ev.target.value)}>
+              <option value="">{aberto ? (aberto.id ? 'Trocar de estudo…' : 'Estudo não salvo') : 'Abrir estudo…'}</option>
+              {lista.map((x) => (
+                <option key={x.id} value={x.id}>
+                  {x.nome} (v{x.versao})
+                </option>
+              ))}
+            </select>
+            <div>
+              <Botao tipo="leve" onClick={novo}>
+                + novo
+              </Botao>
+              <Botao tipo="leve" onClick={importar}>
+                importar
+              </Botao>
+            </div>
+          </div>
+        )}
+        {aberto &&
+          ETAPAS.map((et, k) => {
+            const s = situacaoDaEtapa(r, et.id);
+            const novaFase = k === 0 || ETAPAS[k - 1].fase !== et.fase;
+            return (
+              <div key={et.id}>
+                {novaFase && k > 0 && <div className="trilha-fase">{et.fase}</div>}
+                <button className={`trilha-item ${aba === et.id ? 'ativo' : ''}`} onClick={() => ir(et.id)}>
+                  {s ? <span className={`ponto ${s}`} title={ROTULO_SITUACAO[s]} /> : <span className="ponto visao" />}
+                  <span className="trilha-txt">
+                    {et.titulo}
+                    {r && et.produz && <small>{et.produz(r)}</small>}
+                  </span>
+                  {et.nova && DEMO && <span className="tag-nova">nova</span>}
+                </button>
+              </div>
+            );
+          })}
+        {aberto && (
+          <button className={`trilha-item json ${aba === 'json' ? 'ativo' : ''}`} onClick={() => ir('json')}>
+            <span className="trilha-txt">Estudo em JSON (avançado)</span>
+          </button>
+        )}
       </aside>
 
-      <main>
+      <main className="palco">
         {msg && (
           <div className={`aviso ${msg.tipo}`} onClick={() => setMsg(null)}>
             {msg.texto} <span className="cinza">(fechar)</span>
           </div>
         )}
-        {!aberto ? (
-          <div className="vazio">
-            <p>Abra um estudo na lista, crie um novo (a partir do modelo da planilha) ou importe um arquivo.</p>
-          </div>
-        ) : (
-          <>
-            <header className="topo">
-              <div>
-                <h1>{aberto.estudo.nome}</h1>
-                <span className="cinza">
-                  {aberto.id ? `versão ${aberto.versao}` : 'não salvo'}
-                  {sujo && ' · alterações não salvas'}
-                  {r && <> · VGV {moeda(r.mix.vgvBruto)} · lucro {moeda(r.dre.lucroLiquido)}</>}
-                  {r && <span className={r.conclusao.viavel ? 'ok' : 'alerta'}> · {r.conclusao.viavel ? 'viável' : 'não viável'}</span>}
-                </span>
-              </div>
-              <div className="acoes">
-                <Botao tipo="primario" onClick={salvar} disabled={!sujo} title="Ctrl+S">
-                  Salvar
-                </Botao>
-                <Botao onClick={duplicar}>Duplicar</Botao>
-                <Botao onClick={exportar}>Exportar JSON</Botao>
-                {aberto.id && (
-                  <Botao
+        {versoes && aberto && (
+          <div className="versoes">
+            <b>Versões salvas</b> (abrir uma versão antiga carrega o conteúdo dela; salvar cria uma nova versão)
+            <ul>
+              {versoes.map((v) => (
+                <li key={v.versao}>
+                  <button
+                    className="link"
                     onClick={() =>
                       api
-                        .versoes(aberto.id!)
-                        .then(setVersoes)
+                        .versao(aberto.id!, v.versao)
+                        .then((x) => {
+                          if (!podeTrocar()) return;
+                          setAberto({ ...aberto, estudo: migrar(x.dados) });
+                          setSujo(v.versao !== aberto.versao);
+                          setVersoes(null);
+                        })
                         .catch(tratar)
                     }
                   >
-                    Versões
-                  </Botao>
-                )}
-                {aberto.id && (
-                  <Botao
-                    tipo="perigo"
-                    onClick={() => {
-                      if (confirm(`Arquivar "${aberto.estudo.nome}"? Ele sai da lista, mas continua no banco.`))
-                        api
-                          .arquivar(aberto.id!)
-                          .then(() => {
-                            setAberto(null);
-                            setSujo(false);
-                            recarregarLista();
-                          })
-                          .catch(tratar);
-                    }}
-                  >
-                    Arquivar
-                  </Botao>
-                )}
-              </div>
-            </header>
-            {versoes && (
-              <div className="versoes">
-                <b>Versões salvas</b> (abrir uma versão antiga carrega o conteúdo dela; salvar cria uma nova versão)
-                <ul>
-                  {versoes.map((v) => (
-                    <li key={v.versao}>
-                      <button
-                        className="link"
-                        onClick={() =>
-                          api
-                            .versao(aberto.id!, v.versao)
-                            .then((x) => {
-                              if (!podeTrocar()) return;
-                              setAberto({ ...aberto, estudo: migrar(x.dados) });
-                              setSujo(v.versao !== aberto.versao);
-                              setVersoes(null);
-                            })
-                            .catch(tratar)
-                        }
-                      >
-                        v{v.versao}
-                      </button>{' '}
-                      {new Date(v.criadoEm).toLocaleString('pt-BR')} · {v.nome}
-                    </li>
-                  ))}
-                </ul>
-                <Botao tipo="leve" onClick={() => setVersoes(null)}>
-                  fechar
-                </Botao>
-              </div>
-            )}
-            <nav className="abas">
-              {ABAS.map(([k, n, g], i) => (
-                <button key={k} className={`${aba === k ? 'ativo' : ''} ${g} ${i > 0 && ABAS[i - 1][2] !== g ? 'separa' : ''}`} onClick={() => setAba(k)}>
-                  {n}
-                </button>
+                    v{v.versao}
+                  </button>{' '}
+                  {new Date(v.criadoEm).toLocaleString('pt-BR')} · {v.nome}
+                </li>
               ))}
-            </nav>
+            </ul>
+            <Botao tipo="leve" onClick={() => setVersoes(null)}>
+              fechar
+            </Botao>
+          </div>
+        )}
+        {!aberto || !e ? (
+          <div className="vazio">
+            <p>Abra um estudo, crie um novo a partir do modelo da planilha ou importe um arquivo.</p>
+          </div>
+        ) : (
+          <div className="folha">
             {calculo.erro && <div className="aviso erro">O estudo não pôde ser calculado: {calculo.erro}</div>}
-            <div className="conteudo">
-              {aba === 'resumo' && r && <Resumo r={r} e={aberto.estudo} />}
-              {aba === 'fluxo' && r && <FluxoMensal r={r} e={aberto.estudo} />}
-              {aba === 'dre' && r && <Dre r={r} />}
-              {aba === 'sens' && <Sensibilidade e={aberto.estudo} />}
-              {aba === 'geral' && <Geral e={aberto.estudo} set={set} r={r} />}
-              {aba === 'terrenos' && <Terrenos e={aberto.estudo} set={set} r={r} />}
-              {aba === 'produto' && <Produto e={aberto.estudo} set={set} r={r} />}
-              {aba === 'obra' && <Obra e={aberto.estudo} set={set} r={r} />}
-              {aba === 'vendas' && <Vendas e={aberto.estudo} set={set} r={r} />}
-              {aba === 'despesas' && <Despesas e={aberto.estudo} set={set} r={r} />}
-              {aba === 'capital' && <Capital e={aberto.estudo} set={set} r={r} />}
-              {aba === 'json' && <EditorJson e={aberto.estudo} onAplicar={(n) =>
-                    set((d) => {
-                      for (const k of Object.keys(d)) delete (d as unknown as Record<string, unknown>)[k];
-                      Object.assign(d, n);
-                    })
-                  } />}
-            </div>
-          </>
+            {aba === 'visao' && r && <VisaoGeral r={r} e={e} ir={ir} />}
+            {aba === 'datas' && antiga(<Geral e={e} set={set} r={r} />)}
+            {aba === 'mix' && antiga(<Produto e={e} set={set} r={r} />)}
+            {aba === 'terreno' && antiga(<Terrenos e={e} set={set} r={r} />)}
+            {aba === 'obra' && antiga(<Obra e={e} set={set} r={r} />)}
+            {aba === 'vendas' && <VendasEtapa e={e} set={set} r={r} />}
+            {aba === 'despesas' && antiga(<Despesas e={e} set={set} r={r} />)}
+            {aba === 'capital' && antiga(<Capital e={e} set={set} r={r} />)}
+            {aba === 'fluxo' && r && antiga(<FluxoMensal r={r} e={e} />)}
+            {aba === 'resultado' && r && <ResultadoEtapa r={r} e={e} />}
+            {aba === 'indicadores' && antiga(<Sensibilidade e={e} />)}
+            {aba === 'json' && (
+              <EditorJson
+                e={e}
+                onAplicar={(n) =>
+                  set((d) => {
+                    for (const k of Object.keys(d)) delete (d as unknown as Record<string, unknown>)[k];
+                    Object.assign(d, n);
+                  })
+                }
+              />
+            )}
+            {aba !== 'json' && <NavEtapas atual={aba} ir={ir} />}
+          </div>
         )}
       </main>
+      {aberto && e && <Regua r={r} e={e} abrirRessalvas={() => ir('visao')} />}
     </div>
   );
 }

@@ -1,0 +1,154 @@
+import { useState, type ReactNode } from 'react';
+import type { Resultado } from '../../src/motor/calcular';
+import type { Estudo } from '../../src/motor/tipos';
+import { moeda, pct, rotuloMes } from '../formato';
+import { ETAPAS, type Etapa, type IdEtapa } from './etapas';
+
+/** ⓘ com a explicação do campo; abre ao passar o mouse ou ao clicar. */
+export function Ajuda({ children }: { children: ReactNode }) {
+  const [aberta, setAberta] = useState(false);
+  return (
+    <span className="ajuda" onMouseEnter={() => setAberta(true)} onMouseLeave={() => setAberta(false)}>
+      <button type="button" aria-label="Ajuda" onClick={() => setAberta((a) => !a)}>
+        ⓘ
+      </button>
+      {aberta && <span className="ajuda-texto">{children}</span>}
+    </span>
+  );
+}
+
+export function CabecalhoEtapa({ etapa }: { etapa: Etapa }) {
+  const i = ETAPAS.findIndex((x) => x.id === etapa.id);
+  return (
+    <header className="cab-etapa">
+      <div className="cab-etapa-fase">
+        {etapa.fase}
+        {i > 0 && (
+          <span>
+            {' '}
+            · etapa {i} de {ETAPAS.length - 1}
+          </span>
+        )}
+      </div>
+      <h1>{etapa.titulo}</h1>
+      <p>{etapa.pergunta}</p>
+    </header>
+  );
+}
+
+/** Explicação da etapa: o que ela representa, como entra no caixa e no resultado. */
+export function ComoFunciona({ children }: { children: ReactNode }) {
+  return (
+    <details className="como-funciona" open>
+      <summary>Como esta etapa funciona</summary>
+      <div>{children}</div>
+    </details>
+  );
+}
+
+export function Bloco(props: { n?: number; titulo: string; subtitulo?: string; acoes?: ReactNode; children: ReactNode; rodape?: ReactNode }) {
+  return (
+    <section className="bloco">
+      <header>
+        <div>
+          <h2>
+            {props.n !== undefined && <span className="bloco-n">{props.n}</span>}
+            {props.titulo}
+          </h2>
+          {props.subtitulo && <p>{props.subtitulo}</p>}
+        </div>
+        {props.acoes && <div className="bloco-acoes">{props.acoes}</div>}
+      </header>
+      {props.children}
+      {props.rodape && <p className="bloco-rodape">{props.rodape}</p>}
+    </section>
+  );
+}
+
+export interface ItemConferencia {
+  rotulo: string;
+  valor: string;
+  nota?: string;
+  estado?: 'ok' | 'alerta' | 'neutro';
+}
+
+/** Faixa que fecha a etapa: os números que ela produz, para conferir antes de seguir. */
+export function Conferencia({ itens, titulo = 'Conferência da etapa' }: { itens: ItemConferencia[]; titulo?: string }) {
+  return (
+    <section className="conferencia">
+      <h2>{titulo}</h2>
+      <div className="conferencia-itens">
+        {itens.map((x) => (
+          <div key={x.rotulo} className={`conf ${x.estado ?? 'neutro'}`}>
+            <span className="conf-rotulo">{x.rotulo}</span>
+            <span className="conf-valor">
+              {x.estado === 'ok' && <span aria-hidden>✓ </span>}
+              {x.estado === 'alerta' && <span aria-hidden>! </span>}
+              {x.valor}
+            </span>
+            {x.nota && <span className="conf-nota">{x.nota}</span>}
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export function NavEtapas({ atual, ir }: { atual: IdEtapa; ir: (id: IdEtapa) => void }) {
+  const i = ETAPAS.findIndex((x) => x.id === atual);
+  const ant = ETAPAS[i - 1];
+  const prox = ETAPAS[i + 1];
+  return (
+    <nav className="nav-etapas">
+      {ant ? (
+        <button onClick={() => ir(ant.id)}>
+          <small>← anterior</small>
+          {ant.titulo}
+        </button>
+      ) : (
+        <span />
+      )}
+      {prox && (
+        <button className="prox" onClick={() => ir(prox.id)}>
+          <small>próxima etapa →</small>
+          {prox.titulo}
+        </button>
+      )}
+    </nav>
+  );
+}
+
+/** Régua fixa no rodapé: o efeito de cada alteração aparece aqui, em qualquer etapa. */
+export function Regua({ r, e, abrirRessalvas }: { r: Resultado | null; e: Estudo; abrirRessalvas: () => void }) {
+  if (!r) return <footer className="regua erro">O estudo não pôde ser calculado. Veja a mensagem no topo da etapa.</footer>;
+  const i = r.indicadores;
+  const imp = r.ressalvas.filter((x) => x.nivel === 'IMPEDITIVA').length;
+  const itens: [string, string, 'bom' | 'ruim' | ''][] = [
+    ['VGV líquido', moeda(r.mix.vgvLiquido), ''],
+    ['Custo da obra', moeda(r.obra.custoTotal), ''],
+    ['Lucro', moeda(r.dre.lucroLiquido), r.dre.lucroLiquido >= 0 ? 'bom' : 'ruim'],
+    ['Margem', pct(r.dre.margemReceita, 1), r.dre.margemReceita >= 0 ? 'bom' : 'ruim'],
+    ['VPL', moeda(i.vpl), i.vpl >= 0 ? 'bom' : 'ruim'],
+    ['TIR (MIRR) a.a.', i.mirrAa === null ? '—' : pct(i.mirrAa, 1), i.mirrAa === null ? '' : i.mirrAa >= e.tmaAa ? 'bom' : 'ruim'],
+    ['Exposição máx.', moeda(Math.abs(i.exposicaoMaxima)), ''],
+    ['Payback', i.paybackDefinitivo === null ? 'não ocorre' : rotuloMes(e.mesBase, i.paybackDefinitivo), i.paybackDefinitivo === null ? 'ruim' : ''],
+  ];
+  return (
+    <footer className="regua">
+      {itens.map(([n, v, c]) => (
+        <div key={n} className={c}>
+          <small>{n}</small>
+          <b>{v}</b>
+        </div>
+      ))}
+      <button className={`regua-ressalvas ${imp ? 'imp' : r.ressalvas.length ? 'obs' : 'ok'}`} onClick={abrirRessalvas}>
+        {imp ? `${imp} pendência${imp > 1 ? 's' : ''}` : r.ressalvas.length ? `${r.ressalvas.length} observaç${r.ressalvas.length > 1 ? 'ões' : 'ão'}` : 'sem ressalvas'}
+      </button>
+    </footer>
+  );
+}
+
+/** Aviso nas etapas que ainda usam o conteúdo antigo (protótipo). */
+export function AvisoTelaAntiga() {
+  return <p className="aviso-antiga">Protótipo: o conteúdo desta etapa ainda é o da versão anterior. Só a moldura (navegação, cabeçalho e régua) já é a nova.</p>;
+}

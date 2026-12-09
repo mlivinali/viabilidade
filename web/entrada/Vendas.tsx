@@ -137,7 +137,7 @@ function EditorVelocidade({ v, onChange, mesBase }: { v: Velocidade; onChange: (
   );
 }
 
-function EditorLinha({ l, setL, rl, e, planos, velocidades }: {
+export function EditorLinha({ l, setL, rl, e, planos, velocidades }: {
   l: LinhaVenda;
   setL: (l: LinhaVenda) => void;
   rl: ResultadoLinha | undefined;
@@ -225,7 +225,7 @@ function EditorLinha({ l, setL, rl, e, planos, velocidades }: {
             );
 }
 
-const resumoPlano = (p: PlanoPagamento) =>
+export const resumoPlano = (p: PlanoPagamento) =>
   [
     `sinal ${pct(p.sinalPct, 0)}`,
     p.mensaisPct ? `mensais ${pct(p.mensaisPct, 0)}${p.nParcelas?.mensais ? ` em ${p.nParcelas.mensais}×` : ''}` : '',
@@ -348,6 +348,17 @@ export function Vendas({ e, set, r }: PropsAba) {
         </table>
       </Secao>
 
+      <VendasExtras e={e} set={set} r={r} />
+    </>
+  );
+}
+
+/** Catálogos, vendas personalizadas e distrato: ferramentas de apoio da etapa de vendas. */
+export function VendasExtras({ e, set }: PropsAba) {
+  const planos = e.catalogos?.planos ?? {};
+  const velocidades = e.catalogos?.velocidades ?? {};
+  return (
+    <>
       <Secao titulo="Catálogo de planos de pagamento" nota="Planos reutilizáveis: escolha-os pelo nome nas linhas de venda.">
         {Object.entries(planos).map(([k, p]) => (
           <div className="item" key={k}>
