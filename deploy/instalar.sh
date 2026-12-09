@@ -113,9 +113,16 @@ else
     echo "}"
     echo "# <<< viabilidade"
   } >> "$CF"
+  # O validate roda como root e criaria o log com dono root, que o Caddy (usuário caddy) não consegue abrir.
+  install -d -o caddy -g caddy -m 755 /var/log/caddy
+  touch /var/log/caddy/viabilidade.log && chown caddy:caddy /var/log/caddy/viabilidade.log
   if caddy validate --config "$CF" --adapter caddyfile; then
-    systemctl reload caddy
-    echo "  Caddy recarregado. Cópia anterior: $COPIA"
+    if systemctl reload caddy; then
+      echo "  Caddy recarregado. Cópia anterior: $COPIA"
+    else
+      cp -p "$COPIA" "$CF"; systemctl reload caddy || true
+      echo "  reload FALHOU: Caddyfile restaurado."; exit 1
+    fi
   else
     cp -p "$COPIA" "$CF"
     echo "  caddy validate FALHOU: Caddyfile restaurado, nada foi recarregado."; exit 1
