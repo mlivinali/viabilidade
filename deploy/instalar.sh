@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Instala ou atualiza o sistema de viabilidade num VPS, isolado de outros sistemas.
 # Uso (como root):  ./instalar.sh SUBDOMINIO /caminho/viabilidade.tar.gz [PORTA]
-#   viabilidade.tar.gz = `git archive --format=tar.gz -o viabilidade.tar.gz main` do repositório.
+#   viabilidade.tar.gz = `npm run pacote` (app web compilado + servidor num único arquivo; nada é compilado no VPS).
 # O que ele cria/usa, e nada além disso:
 #   usuário de sistema `viab`; pasta /opt/viabilidade (Node próprio, código, .env);
 #   banco e usuário Postgres `viab` (no Postgres que já existe; não instala Postgres);
@@ -50,8 +50,8 @@ fi
 echo "== 3. Código"
 NOVO="$BASE/app.novo"
 rm -rf "$NOVO" && mkdir -p "$NOVO" && tar -xzf "$PACOTE" -C "$NOVO"
+[ -f "$NOVO/dist/server.mjs" ] && [ -f "$NOVO/dist/web/index.html" ] || { echo "Pacote incompleto (falta dist/server.mjs ou dist/web)."; exit 1; }
 chown -R viab:viab "$NOVO"
-sudo -u viab env PATH="$BASE/node/bin:/usr/bin:/bin" HOME="$BASE" bash -c "cd '$NOVO' && npm ci --no-audit --no-fund && npm run build"
 
 echo "== 4. Banco (só o banco 'viab'; nenhum outro é tocado)"
 if [ ! -f "$BASE/.env" ]; then
@@ -82,7 +82,7 @@ echo "== 5. Troca de versão e serviço"
 systemctl stop viabilidade 2>/dev/null || true
 rm -rf "$BASE/app.anterior"; [ -d "$BASE/app" ] && mv "$BASE/app" "$BASE/app.anterior"
 mv "$NOVO" "$BASE/app"
-install -m 644 "$AQUI/viabilidade.service" /etc/systemd/system/viabilidade.service
+install -m 644 "$BASE/app/deploy/viabilidade.service" /etc/systemd/system/viabilidade.service
 systemctl daemon-reload
 systemctl enable --now viabilidade
 sleep 3

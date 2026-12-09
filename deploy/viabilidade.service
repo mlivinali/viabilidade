@@ -11,7 +11,7 @@ WorkingDirectory=/opt/viabilidade/app
 EnvironmentFile=/opt/viabilidade/.env
 Environment=NODE_ENV=production
 Environment=PATH=/opt/viabilidade/node/bin:/usr/bin:/bin
-ExecStart=/opt/viabilidade/node/bin/node /opt/viabilidade/app/node_modules/.bin/tsx server/index.ts
+ExecStart=/opt/viabilidade/node/bin/node /opt/viabilidade/app/dist/server.mjs
 Restart=on-failure
 RestartSec=5
 # Isolamento
@@ -20,7 +20,7 @@ PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=true
 ReadWritePaths=/opt/viabilidade
-MemoryMax=400M
+MemoryMax=300M
 
 [Install]
 WantedBy=multi-user.target
