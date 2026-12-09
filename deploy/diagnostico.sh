@@ -18,3 +18,8 @@ echo "== Node"; command -v node >/dev/null && node -v
 echo "== Certbot"; command -v certbot >/dev/null && certbot --version 2>&1
 echo "== Usuário 'viab' já existe?"; id viab 2>/dev/null || echo "  não"
 echo "== /opt/viabilidade já existe?"; ls -d /opt/viabilidade 2>/dev/null || echo "  não"
+echo "== DNS do subdomínio (visto do servidor)"
+getent hosts viabilidade.neocub.com.br || echo "  não resolve"
+echo "  IP público deste servidor: $(curl -s --max-time 5 https://api.ipify.org || echo '?')"
+echo "== Hosts do Caddyfile (só as linhas de abertura de site)"
+grep -nE '^[^#[:space:]].*\{\s*$' /etc/caddy/Caddyfile 2>/dev/null
