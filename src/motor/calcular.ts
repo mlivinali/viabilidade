@@ -3,11 +3,11 @@ import { calcularMix, calcularObra, calcularTerrenos, valorPermutaFinanceira, ty
 import { migrar } from './migrar';
 import { calcularVendas, resolverVelocidade, type ResultadoVendas } from './vendas';
 import { mirr, paybackDefinitivo, paybackSimples, taxaMensal, tir, vpl } from './indicadores';
-import { calcularDespesas } from './despesas';
-import { calcularFinanciamento, calcularInvestidores, mesQuitacaoPadrao } from './financiamento';
+import { calcularDespesas, type ResultadoDespesas } from './despesas';
+import { calcularFinanciamento, calcularInvestidores, mesQuitacaoPadrao, type ResultadoFinanciamento, type ResultadoInvestidores } from './financiamento';
 import { acumulado, deMapa, lancar, soma, somar, ultimoMesMapa, zeros, type Vetor } from './vetor';
 
-export const VERSAO_MOTOR = '0.6.0';
+export const VERSAO_MOTOR = '0.6.1';
 
 export type NivelRessalva = 'IMPEDITIVA' | 'OBSERVACAO';
 export interface Ressalva {
@@ -98,6 +98,9 @@ export interface Resultado {
   terreno: ResultadoTerreno;
   obra: ResultadoObra;
   vendas: ResultadoVendas;
+  despesas: ResultadoDespesas;
+  financiamento: ResultadoFinanciamento;
+  investidores: ResultadoInvestidores;
   fluxo: Fluxo;
   dre: Dre;
   indicadores: Indicadores;
@@ -106,6 +109,8 @@ export interface Resultado {
 }
 
 const TOL = 1e-6;
+/** Números nas mensagens, no formato brasileiro. */
+const fmt = (x: number, casas = 2) => x.toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas });
 /** Tolerância para somas de frações digitadas (ex.: 6 × 16,6667% = 100,0002%). */
 const TOL_FRACAO = 1e-4;
 
@@ -177,7 +182,7 @@ export function calcular(doc: Estudo | unknown): Resultado {
     ressalvas.push({
       codigo: 'TAXA_INCORP_ESTOURO',
       nivel: 'IMPEDITIVA',
-      mensagem: `As verbas da taxa de incorporação superam o previsto em R$ ${desp.taxaIncorporacaoEstouro.toFixed(2)}.`,
+      mensagem: `As verbas da taxa de incorporação superam o previsto em R$ ${fmt(desp.taxaIncorporacaoEstouro)}.`,
     });
 
   const aliq = (g: 'RECEITA' | 'LUCRO') => e.impostos.filter((i) => i.grupo === g).reduce((a, i) => a + i.aliquota, 0);
@@ -275,7 +280,7 @@ export function calcular(doc: Estudo | unknown): Resultado {
   ressalvas.push(...validar(e, mix, vendas, dre, fluxo));
   const conclusao = concluir(e, dre, indicadores, ressalvas);
 
-  return { versaoMotor: VERSAO_MOTOR, mix, terreno, obra, vendas, fluxo, dre, indicadores, ressalvas, conclusao };
+  return { versaoMotor: VERSAO_MOTOR, mix, terreno, obra, vendas, despesas: desp, financiamento: fin, investidores: inv, fluxo, dre, indicadores, ressalvas, conclusao };
 }
 
 function montarDre(f: Fluxo, jurosInvestidor: number, vgvBruto: number): Dre {
@@ -309,7 +314,7 @@ function montarDre(f: Fluxo, jurosInvestidor: number, vgvBruto: number): Dre {
 function validar(e: Estudo, mix: ResultadoMix, vendas: ResultadoVendas, dre: Dre, f: Fluxo): Ressalva[] {
   const r: Ressalva[] = [];
   const somaMapa = (m: Record<number, number>) => Object.values(m).reduce((a, b) => a + b, 0);
-  const pct = (x: number) => `${(x * 100).toFixed(2)}%`;
+  const pct = (x: number) => `${fmt(x * 100)}%`;
 
   const mkt = somaMapa(e.despesas.marketingDistribuicao);
   if (Math.abs(mkt - 1) > TOL_FRACAO)
@@ -359,7 +364,7 @@ function validar(e: Estudo, mix: ResultadoMix, vendas: ResultadoVendas, dre: Dre
     r.push({
       codigo: 'AREA_PRIVATIVA',
       nivel: 'OBSERVACAO',
-      mensagem: `Área privativa da obra (${e.obra.areaPrivativa.toFixed(2)} m²) difere da do mix (${mix.areaPrivativa.toFixed(2)} m²).`,
+      mensagem: `Área privativa da obra (${fmt(e.obra.areaPrivativa)} m²) difere da do mix (${fmt(mix.areaPrivativa)} m²).`,
     });
 
   // Invariante: a DRE vem do fluxo, então o lucro tem de bater com o caixa acumulado.
@@ -379,7 +384,7 @@ function concluir(e: Estudo, dre: Dre, ind: Indicadores, ressalvas: Ressalva[]):
   if (ind.mirrAm === null || ind.mirrAm < ind.tmaAm) motivos.push('MIRR abaixo da TMA.');
   const c = e.criterios ?? {};
   if (c.margemMinima !== undefined && dre.margemReceita < c.margemMinima)
-    motivos.push(`Margem de ${(dre.margemReceita * 100).toFixed(2)}% abaixo do mínimo de ${(c.margemMinima * 100).toFixed(2)}%.`);
+    motivos.push(`Margem de ${fmt(dre.margemReceita * 100)}% abaixo do mínimo de ${fmt(c.margemMinima * 100)}%.`);
   if (c.exposicaoMaximaAceitavel !== undefined && -ind.exposicaoMaxima > c.exposicaoMaximaAceitavel)
     motivos.push('Exposição máxima acima do limite aceitável.');
   return { viavel: motivos.length === 0, motivos };

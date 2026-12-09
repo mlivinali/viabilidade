@@ -75,3 +75,36 @@ Ainda não conferido contra o sistema (o importador recusa): financiamento à pr
 permuta financeira, cronogramas próprios do terreno, ato, amortização PRICE/SAC, repasse associativo, comissão por plano.
 Diferença conhecida não exercitada pelo ÍCONE: em venda feita depois da entrega, o sistema põe o repasse em
 max(fim da obra, venda) + N; o motor, em max(fim da obra + N, venda).
+
+## App web e servidor
+
+- `web/`: app React (Vite). O motor roda no navegador, então cada alteração recalcula na hora.
+  Abas de resultado (resumo com conclusão, indicadores e gráfico do caixa acumulado; fluxo mensal com
+  exportação CSV; DRE; matriz de sensibilidade) e de entrada (geral, terrenos, produto, obra, vendas,
+  despesas e impostos, financiamento e investidores, JSON para campos sem tela).
+- `server/index.ts`: API Fastify com Postgres. Cada estudo é um documento JSONB; cada salvamento grava
+  uma nova versão em `estudo_versoes` (histórico completo, nada é apagado; "arquivar" só esconde da lista).
+  Salvamento com controle de concorrência (versão esperada). Acesso por senha única (uso interno),
+  cookie de sessão assinado, `httpOnly`, `sameSite=strict`, `secure` em produção.
+- Importação: o botão Importar aceita um estudo deste sistema (qualquer versão do esquema) ou o estado
+  de um estudo do EVE v3.
+
+### Rodar localmente
+
+```bash
+npm install
+cp .env.example .env   # preencher
+# terminal 1 (API):  set -a; . ./.env; set +a; npm run dev:server
+# terminal 2 (web):  npm run dev:web     -> http://localhost:5173
+```
+
+### Produção (VPS)
+
+```bash
+npm ci && npm run build          # gera dist/web
+set -a; . ./.env; set +a
+NODE_ENV=production npm start    # serve API + app em HOST:PORTA
+```
+
+Colocar atrás de um proxy HTTPS (Caddy ou Nginx) e de um gerenciador de processo (systemd ou pm2).
+O servidor cria as tabelas na primeira execução. Backup: `pg_dump` diário do banco.
