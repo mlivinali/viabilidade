@@ -1,10 +1,11 @@
 import type { Estudo } from './tipos';
-import { calcularMix, calcularObra, calcularTerreno, type ResultadoMix, type ResultadoObra, type ResultadoTerreno } from './produto';
-import { calcularVendas, type ResultadoVendas } from './vendas';
+import { calcularMix, calcularObra, calcularTerrenos, valorPermutaFinanceira, type ResultadoMix, type ResultadoObra, type ResultadoTerreno } from './produto';
+import { migrar } from './migrar';
+import { calcularVendas, resolverVelocidade, type ResultadoVendas } from './vendas';
 import { mirr, paybackDefinitivo, paybackSimples, taxaMensal, tir, vpl } from './indicadores';
 import { acumulado, deMapa, lancar, soma, somar, ultimoMesMapa, zeros, type Vetor } from './vetor';
 
-export const VERSAO_MOTOR = '0.1.0';
+export const VERSAO_MOTOR = '0.2.0';
 
 export type NivelRessalva = 'IMPEDITIVA' | 'OBSERVACAO';
 export interface Ressalva {
@@ -17,7 +18,9 @@ export interface Fluxo {
   meses: number;
   rotulos: string[];
   receita: Vetor;
+  /** Cronograma do terreno somado à permuta financeira. */
   terreno: Vetor;
+  permutaFinanceira: Vetor;
   obra: Vetor;
   marketing: Vetor;
   comissao: Vetor;
@@ -107,29 +110,38 @@ function rotuloMes(mesBase: string, m: number): string {
 
 function horizonte(e: Estudo): number {
   const fimObra = e.obra.mesInicio + e.obra.prazoMeses - 1;
-  const p = e.terreno.pagamento;
   const candidatos = [
     e.horizonteMeses ?? 0,
     fimObra + e.obra.manutencaoMesesAposFim,
-    fimObra + e.vendas.plano.repasseMesesAposObra,
-    ultimoMesMapa(e.vendas.vendasPct),
+    fimObra + (e.financiamento?.quitacaoMesesAposObra ?? 0),
+    ...e.vendas.linhas.flatMap((l) => {
+      const plano = typeof l.plano === 'string' ? e.catalogos?.planos?.[l.plano] : l.plano;
+      return [fimObra + (plano?.repasseMesesAposObra ?? 0), ultimoMesMapa(resolverVelocidade(e, l.velocidade).vendasPct)];
+    }),
     ultimoMesMapa(e.despesas.marketingDistribuicao),
     e.despesas.taxaIncorporacao.mesFim,
-    p.mesEntrada,
-    p.nParcelas > 0 ? p.mesPrimeiraParcela + p.nParcelas - 1 : 0,
+    ...e.terrenos.map((t) => Math.max(t.pagamento.mesEntrada, t.pagamento.nParcelas > 0 ? t.pagamento.mesPrimeiraParcela + t.pagamento.nParcelas - 1 : 0)),
     ...e.vendas.personalizadas.map((x) => ultimoMesMapa(x.recebimento)),
     ...(e.investidores ?? []).map((i) => i.mesPrimeiroPagamento + i.nParcelas - 1),
   ];
   return Math.max(...candidatos);
 }
 
-export function calcular(e: Estudo): Resultado {
+/** Calcula o estudo. Aceita qualquer versão conhecida do esquema (migra antes de calcular). */
+export function calcular(doc: Estudo | unknown): Resultado {
+  const e = migrar(doc);
   const H = horizonte(e);
   const mix = calcularMix(e);
-  const terreno = calcularTerreno(e, mix, H);
+  const terreno = calcularTerrenos(e, mix, H);
   const obra = calcularObra(e, H);
   const vendas = calcularVendas(e, mix, obra.mesFim, H);
   const ressalvas: Ressalva[] = [];
+
+  // ---------------- permuta financeira: paga ao proprietário na proporção do recebimento das vendas
+  const permutaFinanceiraTotal = e.terrenos.reduce((a, t) => a + valorPermutaFinanceira(t, mix), 0);
+  const receitaTotal = soma(vendas.receita);
+  const permutaFinanceira = vendas.receita.map((r) => (receitaTotal > 0 ? (r * permutaFinanceiraTotal) / receitaTotal : 0));
+  const terrenoFluxo = somar(terreno.fluxo, permutaFinanceira);
 
   // ---------------- despesas comerciais e taxas
   const d = e.despesas;
@@ -147,7 +159,7 @@ export function calcular(e: Estudo): Resultado {
   const impostosLucro = vendas.receita.map((r) => r * aliq('LUCRO'));
 
   const despesasOperacionais = somar(
-    terreno.fluxo, obra.fluxo, marketing, comissao, vendas.custoDistrato, impostosReceita, impostosLucro,
+    terrenoFluxo, obra.fluxo, marketing, comissao, vendas.custoDistrato, impostosReceita, impostosLucro,
     obra.taxaAdm, obra.manutencao, taxaIncorporacao,
   );
   const saldoOperacional = vendas.receita.map((r, i) => r - despesasOperacionais[i]);
@@ -158,13 +170,14 @@ export function calcular(e: Estudo): Resultado {
   const jurosProducao = zeros(H);
   if (e.financiamento) {
     const f = e.financiamento;
+    const mesQuitacao = f.quitacaoMesesAposObra !== undefined ? obra.mesFim + f.quitacaoMesesAposObra : vendas.mesRepasse;
     let saldo = 0;
     for (let m = 1; m <= H; m++) {
       jurosProducao[m - 1] = -saldo * f.jurosAm;
-      const lib = m < vendas.mesRepasse ? obra.fluxo[m - 1] * f.pctObra : 0;
+      const lib = m < mesQuitacao ? obra.fluxo[m - 1] * f.pctObra : 0;
       financiamentoLiberado[m - 1] = lib;
       saldo += lib;
-      if (m === vendas.mesRepasse) {
+      if (m === mesQuitacao) {
         financiamentoAmortizado[m - 1] = -saldo;
         saldo = 0;
       }
@@ -192,7 +205,8 @@ export function calcular(e: Estudo): Resultado {
     meses: H,
     rotulos: Array.from({ length: H }, (_, i) => rotuloMes(e.mesBase, i + 1)),
     receita: vendas.receita,
-    terreno: terreno.fluxo,
+    terreno: terrenoFluxo,
+    permutaFinanceira,
     obra: obra.fluxo,
     marketing,
     comissao,
@@ -278,12 +292,22 @@ function validar(e: Estudo, mix: ResultadoMix, vendas: ResultadoVendas, dre: Dre
   if (Math.abs(mkt - 1) > TOL)
     r.push({ codigo: 'MKT_DISTRIBUICAO', nivel: 'IMPEDITIVA', mensagem: `A distribuição do marketing soma ${pct(mkt)}, não 100%.` });
 
-  if (Math.abs(vendas.fracaoVendida - 1) > TOL)
-    r.push({
-      codigo: 'VENDAS_TOTAL',
-      nivel: vendas.fracaoVendida > 1 ? 'IMPEDITIVA' : 'OBSERVACAO',
-      mensagem: `As vendas líquidas de distrato somam ${pct(vendas.fracaoVendida)} do VGV à venda.`,
-    });
+  for (const l of vendas.linhas) {
+    if (Math.abs(l.fracaoVendida - 1) > TOL)
+      r.push({
+        codigo: 'VENDAS_TOTAL',
+        nivel: l.fracaoVendida > 1 ? 'IMPEDITIVA' : 'OBSERVACAO',
+        mensagem: `Linha "${l.nome}": vendas líquidas de distrato somam ${pct(l.fracaoVendida)} do VGV da linha.`,
+      });
+    const pl = l.plano;
+    const somaPlano = pl.sinalPct + pl.mensaisPct + pl.semestraisPct + pl.anuaisPct;
+    if (somaPlano > 1 + TOL)
+      r.push({ codigo: 'PLANO_ACIMA_100', nivel: 'IMPEDITIVA', mensagem: `Linha "${l.nome}": o plano soma ${pct(somaPlano)} antes do repasse.` });
+    if (pl.contagemIntermediarias === 'LEGADO_PLANILHA')
+      r.push({ codigo: 'CONTAGEM_LEGADO', nivel: 'OBSERVACAO', mensagem: `Linha "${l.nome}": intermediárias contadas pela regra legada da planilha.` });
+    if (l.vgvTabela === 0)
+      r.push({ codigo: 'LINHA_VAZIA', nivel: 'OBSERVACAO', mensagem: `Linha "${l.nome}" não tem unidades.` });
+  }
 
   for (const p of e.vendas.personalizadas) {
     const s = somaMapa(p.recebimento);
@@ -291,21 +315,18 @@ function validar(e: Estudo, mix: ResultadoMix, vendas: ResultadoVendas, dre: Dre
       r.push({ codigo: 'PERSONALIZADA_RECEBIMENTO', nivel: 'IMPEDITIVA', mensagem: `O recebimento da venda personalizada (${p.tipologiaId}) soma ${pct(s)}.` });
   }
 
-  const pl = e.vendas.plano;
-  const somaPlano = pl.sinalPct + pl.mensaisPct + pl.semestraisPct + pl.anuaisPct;
-  if (somaPlano > 1 + TOL)
-    r.push({ codigo: 'PLANO_ACIMA_100', nivel: 'IMPEDITIVA', mensagem: `O plano de pagamento soma ${pct(somaPlano)} antes do repasse.` });
-  if (pl.contagemIntermediarias === 'LEGADO_PLANILHA')
-    r.push({ codigo: 'CONTAGEM_LEGADO', nivel: 'OBSERVACAO', mensagem: 'Parcelas intermediárias contadas pela regra legada da planilha.' });
+  const nome = (id: string) => e.mix.find((x) => x.id === id)?.nome ?? id;
+  for (const [id, q] of Object.entries(vendas.unidadesExcedentes))
+    r.push({ codigo: 'UNIDADES_EXCEDENTES', nivel: 'IMPEDITIVA', mensagem: `${nome(id)}: ${q} unidade(s) alocadas além do mix (linhas, permuta e personalizadas).` });
+  for (const [id, q] of Object.entries(vendas.unidadesSemDestino))
+    r.push({ codigo: 'UNIDADES_SEM_DESTINO', nivel: 'OBSERVACAO', mensagem: `${nome(id)}: ${q} unidade(s) sem linha de venda.` });
 
-  if (vendas.vgvPadrao < -TOL)
-    r.push({ codigo: 'PERSONALIZADAS_EXCEDEM', nivel: 'IMPEDITIVA', mensagem: 'As vendas personalizadas excedem o VGV líquido.' });
+  if (mix.permutaPorValor > 0 && vendas.linhas.every((l) => l.vgvTabela === 0))
+    r.push({ codigo: 'PERMUTA_SEM_LINHA', nivel: 'IMPEDITIVA', mensagem: 'Há permuta por valor, mas nenhuma linha de venda para absorvê-la.' });
 
-  for (const p of e.vendas.personalizadas) {
-    const t = e.mix.find((x) => x.id === p.tipologiaId);
-    if (t && p.quantidade > t.quantidade)
-      r.push({ codigo: 'PERSONALIZADA_QTD', nivel: 'IMPEDITIVA', mensagem: `Vendas personalizadas de ${t.nome} excedem a quantidade do mix.` });
-  }
+  for (const t of e.terrenos)
+    if (t.aquisicao !== 'COMPRA' && t.permuta.tipo === 'NENHUMA')
+      r.push({ codigo: 'PERMUTA_INDEFINIDA', nivel: 'IMPEDITIVA', mensagem: `Terreno ${t.nome}: aquisição ${t.aquisicao} sem permuta definida.` });
 
   if (e.tmaAa <= 0)
     r.push({ codigo: 'TMA_ZERO', nivel: 'IMPEDITIVA', mensagem: 'TMA igual a zero: o VPL vira lucro nominal e não mede viabilidade.' });

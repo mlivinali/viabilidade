@@ -1,86 +1,255 @@
 {
-  "versaoEsquema": 1,
+  "versaoEsquema": 2,
   "nome": "Exemplo da planilha rv03 (Prédio e Clínica)",
   "mesBase": "2026-07",
   "horizonteMeses": 80,
   "tmaAa": 0.15,
-  "terreno": {
-    "area": 713.46,
-    "valorM2": 1405,
-    "valorM2Itbi": 1405,
-    "aliquotaItbiRegistro": 0.03,
-    "outorga": 0,
-    "comissaoTerrenoPct": 0,
-    "comissaoPermutaPct": 0,
-    "aquisicao": "PERMUTA",
-    "permutaPctVgv": 0.07,
-    "valorDinheiroMista": 0,
-    "pagamento": { "mesEntrada": 1, "nParcelas": 0, "mesPrimeiraParcela": 1 }
-  },
   "mix": [
-    { "id": "apto-2s", "nome": "Apartamento alto padrão com 2 suítes", "quantidade": 11, "areaPrivativa": 140, "precoM2": 11800 },
-    { "id": "apto-2s1", "nome": "Apartamento alto padrão 2 suítes + 1", "quantidade": 11, "areaPrivativa": 140, "precoM2": 11300 },
-    { "id": "sala-01", "nome": "Sala comercial 01", "quantidade": 1, "areaPrivativa": 125, "precoM2": 6000 },
-    { "id": "sala-02", "nome": "Sala comercial 02", "quantidade": 1, "areaPrivativa": 92, "precoM2": 6000 },
-    { "id": "sala-03", "nome": "Sala comercial 03", "quantidade": 1, "areaPrivativa": 134, "precoM2": 6000 },
-    { "id": "clinica", "nome": "Sala clínica 3º pavimento e térreo", "quantidade": 1, "areaPrivativa": 563, "precoM2": 5000 },
-    { "id": "vaga", "nome": "Vaga de garagem", "quantidade": 8, "areaPrivativa": 12.5, "precoM2": 4000 }
+    {
+      "id": "apto-2s",
+      "nome": "Apartamento alto padrão com 2 suítes",
+      "quantidade": 11,
+      "areaPrivativa": 140,
+      "precoM2": 11800
+    },
+    {
+      "id": "apto-2s1",
+      "nome": "Apartamento alto padrão 2 suítes + 1",
+      "quantidade": 11,
+      "areaPrivativa": 140,
+      "precoM2": 11300
+    },
+    {
+      "id": "sala-01",
+      "nome": "Sala comercial 01",
+      "quantidade": 1,
+      "areaPrivativa": 125,
+      "precoM2": 6000
+    },
+    {
+      "id": "sala-02",
+      "nome": "Sala comercial 02",
+      "quantidade": 1,
+      "areaPrivativa": 92,
+      "precoM2": 6000
+    },
+    {
+      "id": "sala-03",
+      "nome": "Sala comercial 03",
+      "quantidade": 1,
+      "areaPrivativa": 134,
+      "precoM2": 6000
+    },
+    {
+      "id": "clinica",
+      "nome": "Sala clínica 3º pavimento e térreo",
+      "quantidade": 1,
+      "areaPrivativa": 563,
+      "precoM2": 5000
+    },
+    {
+      "id": "vaga",
+      "nome": "Vaga de garagem",
+      "quantidade": 8,
+      "areaPrivativa": 12.5,
+      "precoM2": 4000
+    }
   ],
   "obra": {
     "mesInicio": 18,
     "prazoMeses": 36,
-    "distribuicao": { "tipo": "LINEAR" },
+    "distribuicao": {
+      "tipo": "LINEAR"
+    },
     "areas": [
-      { "nome": "Circulação garagem subsolo", "area": 348.5, "coeficiente": 0.6 },
-      { "nome": "Circulação pavimento garagem", "area": 130, "coeficiente": 0.6 },
-      { "nome": "AUC total do prédio (escada + elevador)", "area": 574, "coeficiente": 1 },
-      { "nome": "Vagas de garagem", "area": 462.5, "coeficiente": 0.7 },
-      { "nome": "Hall do prédio", "area": 50, "coeficiente": 1.1 },
-      { "nome": "Caixa d'água / casa de máquinas", "area": 60, "coeficiente": 0.5 },
-      { "nome": "Área de lazer / rooftop / piscina", "area": 150, "coeficiente": 1 },
-      { "nome": "Área privativa", "area": 3651, "coeficiente": 1 }
+      {
+        "nome": "Circulação garagem subsolo",
+        "area": 348.5,
+        "coeficiente": 0.6
+      },
+      {
+        "nome": "Circulação pavimento garagem",
+        "area": 130,
+        "coeficiente": 0.6
+      },
+      {
+        "nome": "AUC total do prédio (escada + elevador)",
+        "area": 574,
+        "coeficiente": 1
+      },
+      {
+        "nome": "Vagas de garagem",
+        "area": 462.5,
+        "coeficiente": 0.7
+      },
+      {
+        "nome": "Hall do prédio",
+        "area": 50,
+        "coeficiente": 1.1
+      },
+      {
+        "nome": "Caixa d'água / casa de máquinas",
+        "area": 60,
+        "coeficiente": 0.5
+      },
+      {
+        "nome": "Área de lazer / rooftop / piscina",
+        "area": 150,
+        "coeficiente": 1
+      },
+      {
+        "nome": "Área privativa",
+        "area": 3651,
+        "coeficiente": 1
+      }
     ],
     "areaPrivativa": 3651,
     "custoM2Equivalente": 3500,
     "projetosM2AreaTotal": 120,
     "infraM2Terreno": 0,
     "verbas": [
-      { "nome": "Fundação", "valor": 1600000 },
-      { "nome": "Decoração/equipamentos", "valor": 300000 },
-      { "nome": "Elevador", "valor": 150000 },
-      { "nome": "Piscina", "valor": 200000 },
-      { "nome": "Academia/lazer", "valor": 200000 },
-      { "nome": "Paisagismo", "valor": 800000 }
+      {
+        "nome": "Fundação",
+        "valor": 1600000
+      },
+      {
+        "nome": "Decoração/equipamentos",
+        "valor": 300000
+      },
+      {
+        "nome": "Elevador",
+        "valor": 150000
+      },
+      {
+        "nome": "Piscina",
+        "valor": 200000
+      },
+      {
+        "nome": "Academia/lazer",
+        "valor": 200000
+      },
+      {
+        "nome": "Paisagismo",
+        "valor": 800000
+      }
     ],
     "manutencaoPctObra": 0.01,
     "manutencaoMesesAposFim": 3,
     "taxaAdmPctObra": 0.03
   },
-  "vendas": {
-    "vendasPct": { "11": 0.3, "12": 0.2, "13": 0.15, "14": 0.15, "15": 0.1, "17": 0.1, "18": 0.04 },
-    "distratosPct": { "11": 0.02, "12": 0.01, "17": 0.01 },
-    "plano": {
-      "sinalPct": 0.25,
-      "mensaisPct": 0.2,
-      "semestraisPct": 0,
-      "anuaisPct": 0.1,
-      "repasseMesesAposObra": 3,
-      "contagemIntermediarias": "LEGADO_PLANILHA"
-    },
-    "personalizadas": [
-      { "tipologiaId": "apto-2s", "quantidade": 3, "desconto": 0.25, "recebimento": { "5": 0.3, "6": 0.3, "7": 0.3, "8": 0.1 } },
-      { "tipologiaId": "apto-2s1", "quantidade": 2, "desconto": 0.2, "recebimento": { "5": 0.3, "6": 0.3, "7": 0.3, "8": 0.1 } }
-    ],
-    "custoDistratoPct": 0
-  },
   "despesas": {
     "marketingPct": 0.018,
     "marketingBase": "VGV_BRUTO",
-    "marketingDistribuicao": { "7": 0.1, "8": 0.1, "9": 0.2, "10": 0.3, "11": 0.1, "12": 0.1, "13": 0.1 },
+    "marketingDistribuicao": {
+      "7": 0.1,
+      "8": 0.1,
+      "9": 0.2,
+      "10": 0.3,
+      "11": 0.1,
+      "12": 0.1,
+      "13": 0.1
+    },
     "comissaoPct": 0.045,
-    "taxaIncorporacao": { "pct": 0.025, "base": "VGV_LIQUIDO", "mesInicio": 4, "mesFim": 57 }
+    "taxaIncorporacao": {
+      "pct": 0.025,
+      "base": "VGV_LIQUIDO",
+      "mesInicio": 4,
+      "mesFim": 57
+    }
   },
-  "impostos": [{ "nome": "RET (lançado como IR na planilha)", "aliquota": 0.04, "grupo": "LUCRO" }],
-  "financiamento": { "pctObra": 0.28, "jurosAm": 0.012 },
-  "investidores": []
+  "impostos": [
+    {
+      "nome": "RET (lançado como IR na planilha)",
+      "aliquota": 0.04,
+      "grupo": "LUCRO"
+    }
+  ],
+  "financiamento": {
+    "pctObra": 0.28,
+    "jurosAm": 0.012
+  },
+  "investidores": [],
+  "terrenos": [
+    {
+      "id": "terreno-1",
+      "nome": "Terreno",
+      "area": 713.46,
+      "valorM2": 1405,
+      "valorM2Itbi": 1405,
+      "aliquotaItbiRegistro": 0.03,
+      "outorga": 0,
+      "comissaoTerrenoPct": 0,
+      "comissaoPermutaPct": 0,
+      "aquisicao": "PERMUTA",
+      "valorDinheiroMista": 0,
+      "pagamento": {
+        "mesEntrada": 1,
+        "nParcelas": 0,
+        "mesPrimeiraParcela": 1
+      },
+      "permuta": {
+        "tipo": "FISICA_PCT_VGV",
+        "pct": 0.07
+      }
+    }
+  ],
+  "vendas": {
+    "linhas": [
+      {
+        "id": "padrao",
+        "nome": "Vendas padrão",
+        "unidades": "RESTANTE",
+        "desconto": 0,
+        "plano": {
+          "sinalPct": 0.25,
+          "mensaisPct": 0.2,
+          "semestraisPct": 0,
+          "anuaisPct": 0.1,
+          "repasseMesesAposObra": 3,
+          "contagemIntermediarias": "LEGADO_PLANILHA"
+        },
+        "velocidade": {
+          "vendasPct": {
+            "11": 0.3,
+            "12": 0.2,
+            "13": 0.15,
+            "14": 0.15,
+            "15": 0.1,
+            "17": 0.1,
+            "18": 0.04
+          },
+          "distratosPct": {
+            "11": 0.02,
+            "12": 0.01,
+            "17": 0.01
+          }
+        }
+      }
+    ],
+    "personalizadas": [
+      {
+        "tipologiaId": "apto-2s",
+        "quantidade": 3,
+        "desconto": 0.25,
+        "recebimento": {
+          "5": 0.3,
+          "6": 0.3,
+          "7": 0.3,
+          "8": 0.1
+        }
+      },
+      {
+        "tipologiaId": "apto-2s1",
+        "quantidade": 2,
+        "desconto": 0.2,
+        "recebimento": {
+          "5": 0.3,
+          "6": 0.3,
+          "7": 0.3,
+          "8": 0.1
+        }
+      }
+    ],
+    "custoDistratoPct": 0
+  }
 }

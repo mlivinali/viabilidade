@@ -1,4 +1,4 @@
-import type { Estudo, PlanoPagamento } from './tipos';
+import type { Estudo, LinhaVenda, PlanoPagamento, Velocidade } from './tipos';
 import type { ResultadoMix } from './produto';
 import { deMapa, lancar, soma, zeros, type Vetor } from './vetor';
 
@@ -10,24 +10,46 @@ export interface ComponentesRecebimento {
   repasse: Vetor;
 }
 
-export interface ResultadoVendas extends ComponentesRecebimento {
-  /** VGV das vendas padrão (VGV líquido menos o valor cheio das personalizadas). */
-  vgvPadrao: number;
-  personalizadasBruto: number;
-  personalizadasDesconto: number;
-  personalizadas: Vetor;
-  /** Valor vendido líquido de distrato em cada mês (vendas padrão). */
+export interface ResultadoLinha extends ComponentesRecebimento {
+  id: string;
+  nome: string;
+  plano: PlanoPagamento;
+  /** VGV de tabela das unidades da linha. */
+  vgvTabela: number;
+  /** Permuta por valor rateada nesta linha. */
+  permutaRateada: number;
+  desconto: number;
+  /** Valor à venda da linha (tabela − permuta rateada − desconto). */
+  vgvAVenda: number;
   vendasLiquidas: Vetor;
-  /** Valor distratado em cada mês (vendas padrão). */
   distratos: Vetor;
-  /** Custo do distrato (despesa). */
-  custoDistrato: Vetor;
-  /** Receita recebida no mês, já líquida dos descontos das personalizadas. */
   receita: Vetor;
   primeiroMesVendas: number;
   mesRepasse: number;
-  /** Fração do VGV padrão vendida (líquida de distrato) no horizonte. */
   fracaoVendida: number;
+}
+
+export interface ResultadoVendas extends ComponentesRecebimento {
+  linhas: ResultadoLinha[];
+  /** Soma do valor à venda das linhas (sem as personalizadas). */
+  vgvPadrao: number;
+  descontoLinhas: number;
+  personalizadasBruto: number;
+  personalizadasDesconto: number;
+  personalizadas: Vetor;
+  vendasLiquidas: Vetor;
+  distratos: Vetor;
+  custoDistrato: Vetor;
+  /** Receita recebida no mês, já líquida de descontos. */
+  receita: Vetor;
+  /** Menor mês de repasse entre as linhas. */
+  mesRepasse: number;
+  /** Fração do VGV das linhas vendida (líquida de distrato) no horizonte. */
+  fracaoVendida: number;
+  /** Unidades que sobram sem destino (nem linha, nem permuta, nem personalizada), por tipologia. */
+  unidadesSemDestino: Record<string, number>;
+  /** Unidades alocadas além do disponível, por tipologia. */
+  unidadesExcedentes: Record<string, number>;
 }
 
 interface Contexto {
@@ -72,10 +94,71 @@ export function distribuirCoorte(ctx: Contexto, valor: number, k: number, out: C
   lancar(out.repasse, Math.max(ctx.mesRepasse, k), naoAlocado);
 }
 
+export function resolverPlano(e: Estudo, ref: PlanoPagamento | string): PlanoPagamento {
+  if (typeof ref !== 'string') return ref;
+  const p = e.catalogos?.planos?.[ref];
+  if (!p) throw new Error(`Plano de pagamento "${ref}" não existe no catálogo.`);
+  return p;
+}
+
+export function resolverVelocidade(e: Estudo, ref: Velocidade | string): Velocidade {
+  if (typeof ref !== 'string') return ref;
+  const v = e.catalogos?.velocidades?.[ref];
+  if (!v) throw new Error(`Velocidade "${ref}" não existe no catálogo.`);
+  return v;
+}
+
+const componentesVazios = (h: number): ComponentesRecebimento => ({
+  sinal: zeros(h),
+  mensais: zeros(h),
+  semestrais: zeros(h),
+  anuais: zeros(h),
+  repasse: zeros(h),
+});
+
+/** Unidades de cada linha e valor de tabela, resolvendo a linha RESTANTE. */
+function alocarUnidades(e: Estudo, mix: ResultadoMix) {
+  const restantes: Record<string, number> = { ...mix.quantidadePorTipologia };
+  const consumir = (id: string, q: number) => {
+    if (restantes[id] === undefined) throw new Error(`Tipologia ${id} não existe no mix.`);
+    restantes[id] -= q;
+  };
+  for (const [id, q] of Object.entries(mix.unidadesPermutadas)) consumir(id, q);
+  for (const p of e.vendas.personalizadas) consumir(p.tipologiaId, p.quantidade);
+
+  const linhasRestante = e.vendas.linhas.filter((l) => l.unidades === 'RESTANTE');
+  if (linhasRestante.length > 1) throw new Error('Só uma linha de venda pode usar as unidades restantes.');
+
+  const unidadesPorLinha = new Map<LinhaVenda, Record<string, number>>();
+  for (const l of e.vendas.linhas) {
+    if (l.unidades === 'RESTANTE') continue;
+    const u: Record<string, number> = {};
+    for (const x of l.unidades) {
+      u[x.tipologiaId] = (u[x.tipologiaId] ?? 0) + x.quantidade;
+      consumir(x.tipologiaId, x.quantidade);
+    }
+    unidadesPorLinha.set(l, u);
+  }
+  const unidadesExcedentes: Record<string, number> = {};
+  for (const [id, q] of Object.entries(restantes)) if (q < 0) unidadesExcedentes[id] = -q;
+
+  let unidadesSemDestino: Record<string, number> = {};
+  if (linhasRestante.length === 1) {
+    const u: Record<string, number> = {};
+    for (const [id, q] of Object.entries(restantes)) if (q > 0) u[id] = q;
+    unidadesPorLinha.set(linhasRestante[0], u);
+  } else {
+    for (const [id, q] of Object.entries(restantes)) if (q > 0) unidadesSemDestino[id] = q;
+  }
+  const tabela = (u: Record<string, number>) =>
+    Object.entries(u).reduce((a, [id, q]) => a + q * mix.ticketPorTipologia[id], 0);
+  return { unidadesPorLinha, tabela, unidadesSemDestino, unidadesExcedentes };
+}
+
 export function calcularVendas(e: Estudo, mix: ResultadoMix, mesFimObra: number, horizonte: number): ResultadoVendas {
   const v = e.vendas;
 
-  // Personalizadas: unidades específicas vendidas com desconto e recebimento próprio.
+  // Personalizadas: unidades específicas vendidas com desconto e recebimento próprio (não absorvem permuta).
   let personalizadasBruto = 0;
   let personalizadasDesconto = 0;
   const personalizadas = zeros(horizonte);
@@ -89,41 +172,73 @@ export function calcularVendas(e: Estudo, mix: ResultadoMix, mesFimObra: number,
     deMapa(p.recebimento, horizonte).forEach((f, i) => (personalizadas[i] += f * liquido));
   }
 
-  const vgvPadrao = mix.vgvLiquido - personalizadasBruto;
-  const vendasPct = deMapa(v.vendasPct, horizonte);
-  const distratosPct = deMapa(v.distratosPct, horizonte);
-  const primeiroMesVendas = vendasPct.findIndex((x) => x !== 0) + 1;
-  const ctx: Contexto = {
-    plano: v.plano,
-    mesFimObra,
-    primeiroMesVendas: primeiroMesVendas || 1,
-    mesRepasse: mesFimObra + v.plano.repasseMesesAposObra,
-  };
+  const { unidadesPorLinha, tabela, unidadesSemDestino, unidadesExcedentes } = alocarUnidades(e, mix);
+  const tabelaLinhas = v.linhas.map((l) => tabela(unidadesPorLinha.get(l) ?? {}));
+  const totalTabelaLinhas = tabelaLinhas.reduce((a, b) => a + b, 0);
 
-  const comp: ComponentesRecebimento = {
-    sinal: zeros(horizonte),
-    mensais: zeros(horizonte),
-    semestrais: zeros(horizonte),
-    anuais: zeros(horizonte),
-    repasse: zeros(horizonte),
-  };
+  const total = componentesVazios(horizonte);
   const vendasLiquidas = zeros(horizonte);
   const distratos = zeros(horizonte);
-  for (let k = 1; k <= horizonte; k++) {
-    const liquida = (vendasPct[k - 1] - distratosPct[k - 1]) * vgvPadrao;
-    distratos[k - 1] = distratosPct[k - 1] * vgvPadrao;
-    vendasLiquidas[k - 1] = liquida;
-    if (liquida !== 0) distribuirCoorte(ctx, liquida, k, comp);
-  }
-  const custoDistrato = distratos.map((d) => d * v.custoDistratoPct);
+  const linhas: ResultadoLinha[] = v.linhas.map((l, i) => {
+    const plano = resolverPlano(e, l.plano);
+    const vel = resolverVelocidade(e, l.velocidade);
+    const vgvTabela = tabelaLinhas[i];
+    // A permuta definida por valor é rateada entre as linhas proporcionalmente ao valor de tabela.
+    const permutaRateada = totalTabelaLinhas > 0 ? (mix.permutaPorValor * vgvTabela) / totalTabelaLinhas : 0;
+    const desconto = (vgvTabela - permutaRateada) * l.desconto;
+    const vgvAVenda = vgvTabela - permutaRateada - desconto;
 
+    const vendasPct = deMapa(vel.vendasPct, horizonte);
+    const distratosPct = deMapa(vel.distratosPct, horizonte);
+    const primeiroMesVendas = vendasPct.findIndex((x) => x !== 0) + 1 || 1;
+    const ctx: Contexto = { plano, mesFimObra, primeiroMesVendas, mesRepasse: mesFimObra + plano.repasseMesesAposObra };
+
+    const comp = componentesVazios(horizonte);
+    const liq = zeros(horizonte);
+    const dist = zeros(horizonte);
+    for (let k = 1; k <= horizonte; k++) {
+      const venda = (vendasPct[k - 1] - distratosPct[k - 1]) * vgvAVenda;
+      liq[k - 1] = venda;
+      dist[k - 1] = distratosPct[k - 1] * vgvAVenda;
+      if (venda !== 0) distribuirCoorte(ctx, venda, k, comp);
+    }
+    const receita = zeros(horizonte).map(
+      (_, m) => comp.sinal[m] + comp.mensais[m] + comp.semestrais[m] + comp.anuais[m] + comp.repasse[m],
+    );
+    for (const key of Object.keys(total) as (keyof ComponentesRecebimento)[])
+      comp[key].forEach((x, m) => (total[key][m] += x));
+    liq.forEach((x, m) => (vendasLiquidas[m] += x));
+    dist.forEach((x, m) => (distratos[m] += x));
+
+    return {
+      id: l.id,
+      nome: l.nome,
+      plano,
+      vgvTabela,
+      permutaRateada,
+      desconto,
+      vgvAVenda,
+      ...comp,
+      vendasLiquidas: liq,
+      distratos: dist,
+      receita,
+      primeiroMesVendas,
+      mesRepasse: ctx.mesRepasse,
+      fracaoVendida: vgvAVenda > 0 ? soma(liq) / vgvAVenda : 0,
+    };
+  });
+
+  const vgvPadrao = linhas.reduce((a, l) => a + l.vgvAVenda, 0);
+  const custoDistrato = distratos.map((d) => d * v.custoDistratoPct);
   const receita = zeros(horizonte).map(
-    (_, i) => comp.sinal[i] + comp.mensais[i] + comp.semestrais[i] + comp.anuais[i] + comp.repasse[i] + personalizadas[i],
+    (_, i) => total.sinal[i] + total.mensais[i] + total.semestrais[i] + total.anuais[i] + total.repasse[i] + personalizadas[i],
   );
 
   return {
-    ...comp,
+    ...total,
+    linhas,
     vgvPadrao,
+    descontoLinhas: linhas.reduce((a, l) => a + l.desconto, 0),
     personalizadasBruto,
     personalizadasDesconto,
     personalizadas,
@@ -131,8 +246,9 @@ export function calcularVendas(e: Estudo, mix: ResultadoMix, mesFimObra: number,
     distratos,
     custoDistrato,
     receita,
-    primeiroMesVendas: ctx.primeiroMesVendas,
-    mesRepasse: ctx.mesRepasse,
+    mesRepasse: linhas.length ? Math.min(...linhas.map((l) => l.mesRepasse)) : mesFimObra,
     fracaoVendida: vgvPadrao > 0 ? soma(vendasLiquidas) / vgvPadrao : 0,
+    unidadesSemDestino,
+    unidadesExcedentes,
   };
 }

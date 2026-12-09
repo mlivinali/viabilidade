@@ -8,7 +8,7 @@
  * - Distribuições mensais são mapas { mês: fração }.
  */
 
-export const VERSAO_ESQUEMA = 1 as const;
+export const VERSAO_ESQUEMA = 2 as const;
 
 export type MapaMensal = Record<number, number>;
 
@@ -21,8 +21,9 @@ export interface Estudo {
   horizonteMeses?: number;
   /** Taxa mínima de atratividade ao ano, usada no VPL e na MIRR. */
   tmaAa: number;
-  terreno: Terreno;
+  terrenos: Terreno[];
   mix: Tipologia[];
+  catalogos?: Catalogos;
   obra: Obra;
   vendas: Vendas;
   despesas: Despesas;
@@ -44,7 +45,29 @@ export interface CriteriosConclusao {
 
 export type TipoAquisicao = 'COMPRA' | 'PERMUTA' | 'MISTA';
 
+/**
+ * Permuta do terreno.
+ * - FISICA_PCT_VGV: fração do VGV bruto entregue em unidades (rateada por valor entre as linhas de venda).
+ * - FISICA_UNIDADES: unidades específicas do mix entregues ao proprietário (saem da venda).
+ * - FISICA_AREA: área privativa entregue, valorada ao preço médio por m² do mix.
+ * - FINANCEIRA: fração do VGV paga em dinheiro ao proprietário, proporcional ao recebimento das vendas,
+ *   com valor mínimo garantido.
+ */
+export type Permuta =
+  | { tipo: 'NENHUMA' }
+  | { tipo: 'FISICA_PCT_VGV'; pct: number }
+  | { tipo: 'FISICA_UNIDADES'; unidades: QuantidadeTipologia[] }
+  | { tipo: 'FISICA_AREA'; areaPrivativa: number }
+  | { tipo: 'FINANCEIRA'; pct: number; base: BaseVgv; minimo: number };
+
+export interface QuantidadeTipologia {
+  tipologiaId: string;
+  quantidade: number;
+}
+
 export interface Terreno {
+  id: string;
+  nome: string;
   area: number;
   valorM2: number;
   /** Valor por m² usado como base do ITBI (venal). */
@@ -54,13 +77,12 @@ export interface Terreno {
   outorga: number;
   /** Comissão de corretagem sobre o valor comercial do terreno. */
   comissaoTerrenoPct: number;
-  /** Comissão sobre a permuta, aplicada sobre o VGV permutado. */
+  /** Comissão sobre a permuta, aplicada sobre o valor permutado. */
   comissaoPermutaPct: number;
   aquisicao: TipoAquisicao;
-  /** Fração do VGV bruto entregue em permuta física (PERMUTA e MISTA). */
-  permutaPctVgv: number;
   /** Parcela paga em dinheiro na aquisição MISTA. */
   valorDinheiroMista: number;
+  permuta: Permuta;
   pagamento: PagamentoTerreno;
 }
 
@@ -150,15 +172,40 @@ export interface VendaPersonalizada {
   recebimento: MapaMensal;
 }
 
-export interface Vendas {
-  /** Fração do VGV à venda vendida em cada mês. */
+export interface Velocidade {
+  /** Fração do VGV da linha vendida em cada mês. */
   vendasPct: MapaMensal;
-  /** Fração do VGV à venda distratada em cada mês. */
+  /** Fração do VGV da linha distratada em cada mês. */
   distratosPct: MapaMensal;
-  plano: PlanoPagamento;
+}
+
+/**
+ * Linha de venda: um conjunto de unidades com plano de pagamento e velocidade próprios.
+ * `unidades: 'RESTANTE'` = tudo o que não foi permutado, personalizado ou alocado em outra linha
+ * (no máximo uma linha pode usar RESTANTE).
+ */
+export interface LinhaVenda {
+  id: string;
+  nome: string;
+  unidades: QuantidadeTipologia[] | 'RESTANTE';
+  /** Desconto comercial sobre o preço de tabela. */
+  desconto: number;
+  /** Plano inline ou id no catálogo de planos. */
+  plano: PlanoPagamento | string;
+  /** Velocidade inline ou id no catálogo de velocidades. */
+  velocidade: Velocidade | string;
+}
+
+export interface Vendas {
+  linhas: LinhaVenda[];
   personalizadas: VendaPersonalizada[];
   /** Custo do distrato como fração do valor distratado (multa paga, devolução etc.). */
   custoDistratoPct: number;
+}
+
+export interface Catalogos {
+  planos?: Record<string, PlanoPagamento>;
+  velocidades?: Record<string, Velocidade>;
 }
 
 // ---------------------------------------------------------------- despesas
@@ -192,6 +239,8 @@ export interface FinanciamentoProducao {
   /** Fração do custo de obra de cada mês liberada pelo banco. */
   pctObra: number;
   jurosAm: number;
+  /** Meses depois do fim da obra em que o saldo é quitado. Padrão: o menor repasse entre as linhas de venda. */
+  quitacaoMesesAposObra?: number;
 }
 
 export interface Investidor {

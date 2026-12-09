@@ -3,7 +3,7 @@ import estudoJson from './fixtures/planilha-exemplo.estudo.json';
 import { calcular } from '../src/motor/calcular';
 import { curvaS, pesosObra } from '../src/motor/produto';
 import { mirr, paybackDefinitivo, tir, vpl } from '../src/motor/indicadores';
-import type { Estudo } from '../src/motor/tipos';
+import type { Estudo, PlanoPagamento } from '../src/motor/tipos';
 import { soma } from '../src/motor/vetor';
 
 const base = () => structuredClone(estudoJson) as unknown as Estudo;
@@ -44,7 +44,7 @@ describe('invariantes do motor', () => {
     const e = base();
     e.vendas.custoDistratoPct = 0.1;
     e.obra.distribuicao = { tipo: 'CURVA_S', expoente: 2.2 };
-    e.vendas.plano.contagemIntermediarias = 'PRAZO_RESTANTE';
+    (e.vendas.linhas[0].plano as PlanoPagamento).contagemIntermediarias = 'PRAZO_RESTANTE';
     e.investidores = [{ nome: 'Fundo', capital: 2_000_000, mesEntrada: 20, remuneracaoAa: 0.18, mesPrimeiroPagamento: 40, nParcelas: 6 }];
     const r = calcular(e);
     expect(r.fluxo.exposicaoTotalAcum[r.fluxo.meses - 1]).toBeCloseTo(r.dre.lucroLiquido, 2);
@@ -60,7 +60,7 @@ describe('invariantes do motor', () => {
 
   it('regra PRAZO_RESTANTE paga as mesmas anuais em mais parcelas que a legada', () => {
     const e = base();
-    e.vendas.plano.contagemIntermediarias = 'PRAZO_RESTANTE';
+    (e.vendas.linhas[0].plano as PlanoPagamento).contagemIntermediarias = 'PRAZO_RESTANTE';
     const r = calcular(e);
     expect(soma(r.vendas.anuais)).toBeCloseTo(soma(calcular(base()).vendas.anuais), 2);
     expect(r.vendas.anuais.filter((x) => x !== 0).length).toBeGreaterThan(
@@ -70,8 +70,7 @@ describe('invariantes do motor', () => {
 
   it('venda depois do fim da obra: mensais e intermediárias vão para o repasse, nada se perde', () => {
     const e = base();
-    e.vendas.vendasPct = { 11: 0.5, 60: 0.5 };
-    e.vendas.distratosPct = {};
+    e.vendas.linhas[0].velocidade = { vendasPct: { 11: 0.5, 60: 0.5 }, distratosPct: {} };
     const r = calcular(e);
     expect(soma(r.fluxo.receita)).toBeCloseTo(r.mix.vgvLiquido - r.vendas.personalizadasDesconto, 2);
     expect(r.vendas.repasse[59]).toBeCloseTo(0.5 * r.vendas.vgvPadrao * 0.75, 2);

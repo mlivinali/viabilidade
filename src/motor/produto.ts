@@ -1,4 +1,4 @@
-import type { Estudo } from './tipos';
+import type { Estudo, Terreno } from './tipos';
 import { lancar, zeros, type Vetor } from './vetor';
 
 // ---------------------------------------------------------------- mix e VGV
@@ -7,10 +7,20 @@ export interface ResultadoMix {
   unidades: number;
   areaPrivativa: number;
   vgvBruto: number;
+  /** Permuta física total (unidades + valor). */
   vgvPermuta: number;
+  /** Parte da permuta física definida por valor (% do VGV ou área), rateada entre as linhas de venda. */
+  permutaPorValor: number;
+  /** Parte da permuta física definida por unidades específicas. */
+  permutaPorUnidades: number;
+  /** Unidades entregues em permuta, por tipologia. */
+  unidadesPermutadas: Record<string, number>;
   vgvLiquido: number;
   precoMedioM2: number;
   ticketPorTipologia: Record<string, number>;
+  quantidadePorTipologia: Record<string, number>;
+  /** Valor da permuta física de cada terreno. */
+  permutaPorTerreno: Record<string, number>;
 }
 
 export function calcularMix(e: Estudo): ResultadoMix {
@@ -18,60 +28,124 @@ export function calcularMix(e: Estudo): ResultadoMix {
   let areaPrivativa = 0;
   let vgvBruto = 0;
   const ticketPorTipologia: Record<string, number> = {};
+  const quantidadePorTipologia: Record<string, number> = {};
   for (const t of e.mix) {
+    if (ticketPorTipologia[t.id] !== undefined) throw new Error(`Mix: tipologia ${t.id} repetida.`);
     const ticket = t.areaPrivativa * t.precoM2;
     ticketPorTipologia[t.id] = ticket;
+    quantidadePorTipologia[t.id] = t.quantidade;
     unidades += t.quantidade;
     areaPrivativa += t.quantidade * t.areaPrivativa;
     vgvBruto += t.quantidade * ticket;
   }
-  const temPermuta = e.terreno.aquisicao !== 'COMPRA';
-  const vgvPermuta = temPermuta ? e.terreno.permutaPctVgv * vgvBruto : 0;
+  const precoMedioM2 = areaPrivativa > 0 ? vgvBruto / areaPrivativa : 0;
+
+  let permutaPorValor = 0;
+  let permutaPorUnidades = 0;
+  const unidadesPermutadas: Record<string, number> = {};
+  const permutaPorTerreno: Record<string, number> = {};
+  for (const t of e.terrenos) {
+    const p = t.permuta;
+    let valor = 0;
+    if (t.aquisicao !== 'COMPRA') {
+      if (p.tipo === 'FISICA_PCT_VGV') {
+        valor = p.pct * vgvBruto;
+        permutaPorValor += valor;
+      } else if (p.tipo === 'FISICA_AREA') {
+        valor = p.areaPrivativa * precoMedioM2;
+        permutaPorValor += valor;
+      } else if (p.tipo === 'FISICA_UNIDADES') {
+        for (const u of p.unidades) {
+          const ticket = ticketPorTipologia[u.tipologiaId];
+          if (ticket === undefined) throw new Error(`Permuta do terreno ${t.nome}: tipologia ${u.tipologiaId} não existe no mix.`);
+          unidadesPermutadas[u.tipologiaId] = (unidadesPermutadas[u.tipologiaId] ?? 0) + u.quantidade;
+          valor += u.quantidade * ticket;
+        }
+        permutaPorUnidades += valor;
+      }
+    }
+    permutaPorTerreno[t.id] = valor;
+  }
+  const vgvPermuta = permutaPorValor + permutaPorUnidades;
   return {
     unidades,
     areaPrivativa,
     vgvBruto,
     vgvPermuta,
+    permutaPorValor,
+    permutaPorUnidades,
+    unidadesPermutadas,
     vgvLiquido: vgvBruto - vgvPermuta,
-    precoMedioM2: areaPrivativa > 0 ? vgvBruto / areaPrivativa : 0,
+    precoMedioM2,
     ticketPorTipologia,
+    quantidadePorTipologia,
+    permutaPorTerreno,
   };
 }
 
 // ---------------------------------------------------------------- terreno
 
-export interface ResultadoTerreno {
+export interface ResultadoTerrenoItem {
+  id: string;
+  nome: string;
   valorComercial: number;
   itbiRegistro: number;
   outorga: number;
   comissaoTerreno: number;
   comissaoPermuta: number;
   dinheiro: number;
-  /** Total que sai do caixa (não inclui a permuta física, que reduz o VGV). */
+  /** Custo pago no cronograma do terreno (não inclui permuta física nem financeira). */
   custoCaixa: number;
   fluxo: Vetor;
 }
 
-export function calcularTerreno(e: Estudo, mix: ResultadoMix, horizonte: number): ResultadoTerreno {
-  const t = e.terreno;
-  const valorComercial = t.area * t.valorM2;
-  const itbiRegistro = t.area * t.valorM2Itbi * t.aliquotaItbiRegistro;
-  const comissaoTerreno = valorComercial * t.comissaoTerrenoPct;
-  const comissaoPermuta = t.aquisicao === 'COMPRA' ? 0 : mix.vgvPermuta * t.comissaoPermutaPct;
-  const dinheiro =
-    t.aquisicao === 'COMPRA' ? valorComercial : t.aquisicao === 'MISTA' ? t.valorDinheiroMista : 0;
-  const custoCaixa = dinheiro + itbiRegistro + t.outorga + comissaoTerreno + comissaoPermuta;
+export interface ResultadoTerreno {
+  itens: ResultadoTerrenoItem[];
+  area: number;
+  custoCaixa: number;
+  /** Cronograma do terreno somado (sem a permuta financeira, que depende das vendas). */
+  fluxo: Vetor;
+}
 
+/** Valor da permuta financeira de um terreno: maior entre % da base e o mínimo. */
+export function valorPermutaFinanceira(t: Terreno, mix: ResultadoMix): number {
+  const p = t.permuta;
+  if (t.aquisicao === 'COMPRA' || p.tipo !== 'FINANCEIRA') return 0;
+  const base = p.base === 'VGV_BRUTO' ? mix.vgvBruto : mix.vgvLiquido;
+  return Math.max(p.pct * base, p.minimo);
+}
+
+export function calcularTerrenos(e: Estudo, mix: ResultadoMix, horizonte: number): ResultadoTerreno {
+  if (e.terrenos.length === 0) throw new Error('Estudo sem terreno.');
+  const itens = e.terrenos.map((t): ResultadoTerrenoItem => {
+    const valorComercial = t.area * t.valorM2;
+    const itbiRegistro = t.area * t.valorM2Itbi * t.aliquotaItbiRegistro;
+    const comissaoTerreno = valorComercial * t.comissaoTerrenoPct;
+    const valorPermutado = (mix.permutaPorTerreno[t.id] ?? 0) + valorPermutaFinanceira(t, mix);
+    const comissaoPermuta = t.aquisicao === 'COMPRA' ? 0 : valorPermutado * t.comissaoPermutaPct;
+    const dinheiro =
+      t.aquisicao === 'COMPRA' ? valorComercial : t.aquisicao === 'MISTA' ? t.valorDinheiroMista : 0;
+    const custoCaixa = dinheiro + itbiRegistro + t.outorga + comissaoTerreno + comissaoPermuta;
+
+    const fluxo = zeros(horizonte);
+    const p = t.pagamento;
+    const entrada = Math.min(p.valorEntrada ?? custoCaixa, custoCaixa);
+    const saldo = custoCaixa - entrada;
+    lancar(fluxo, p.mesEntrada, entrada);
+    if (saldo > 0) {
+      if (p.nParcelas < 1) throw new Error(`Terreno ${t.nome}: saldo a parcelar sem número de parcelas.`);
+      for (let i = 0; i < p.nParcelas; i++) lancar(fluxo, p.mesPrimeiraParcela + i, saldo / p.nParcelas);
+    }
+    return { id: t.id, nome: t.nome, valorComercial, itbiRegistro, outorga: t.outorga, comissaoTerreno, comissaoPermuta, dinheiro, custoCaixa, fluxo };
+  });
   const fluxo = zeros(horizonte);
-  const p = t.pagamento;
-  const entrada = Math.min(p.valorEntrada ?? custoCaixa, custoCaixa);
-  const saldo = custoCaixa - entrada;
-  lancar(fluxo, p.mesEntrada, entrada);
-  if (saldo > 0) {
-    if (p.nParcelas < 1) throw new Error('Terreno: saldo a parcelar sem número de parcelas.');
-    for (let i = 0; i < p.nParcelas; i++) lancar(fluxo, p.mesPrimeiraParcela + i, saldo / p.nParcelas);
-  }
-  return { valorComercial, itbiRegistro, outorga: t.outorga, comissaoTerreno, comissaoPermuta, dinheiro, custoCaixa, fluxo };
+  for (const i of itens) i.fluxo.forEach((x, k) => (fluxo[k] += x));
+  return {
+    itens,
+    area: e.terrenos.reduce((a, t) => a + t.area, 0),
+    custoCaixa: itens.reduce((a, i) => a + i.custoCaixa, 0),
+    fluxo,
+  };
 }
 
 // ---------------------------------------------------------------- obra
@@ -118,7 +192,7 @@ export function calcularObra(e: Estudo, horizonte: number): ResultadoObra {
   const areaEquivalente = o.areas.reduce((a, x) => a + x.area * x.coeficiente, 0);
   const custoBase = o.custoM2Equivalente * areaEquivalente;
   const projetos = o.projetosM2AreaTotal * areaTotal;
-  const infra = o.infraM2Terreno * e.terreno.area;
+  const infra = o.infraM2Terreno * e.terrenos.reduce((a, t) => a + t.area, 0);
   const verbas = o.verbas.reduce((a, v) => a + v.valor, 0);
   const custoTotal = custoBase + projetos + infra + verbas;
   const mesFim = o.mesInicio + o.prazoMeses - 1;
