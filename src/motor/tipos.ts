@@ -1,0 +1,204 @@
+/**
+ * Esquema do estudo de viabilidade (documento de entrada do motor).
+ *
+ * Convenções:
+ * - Valores monetários em R$ nominais; áreas em m²; taxas e percentuais como fração (0,045 = 4,5%).
+ * - Meses são inteiros a partir de 1. O mês 1 é o mês seguinte a `mesBase` (mesma regra da planilha:
+ *   "mês 1 = mês seguinte à data inicial").
+ * - Distribuições mensais são mapas { mês: fração }.
+ */
+
+export const VERSAO_ESQUEMA = 1 as const;
+
+export type MapaMensal = Record<number, number>;
+
+export interface Estudo {
+  versaoEsquema: typeof VERSAO_ESQUEMA;
+  nome: string;
+  /** Mês de referência no formato AAAA-MM. O mês 1 do fluxo é o seguinte. */
+  mesBase: string;
+  /** Horizonte mínimo em meses. O motor estende se houver movimento depois. */
+  horizonteMeses?: number;
+  /** Taxa mínima de atratividade ao ano, usada no VPL e na MIRR. */
+  tmaAa: number;
+  terreno: Terreno;
+  mix: Tipologia[];
+  obra: Obra;
+  vendas: Vendas;
+  despesas: Despesas;
+  impostos: LinhaImposto[];
+  financiamento?: FinanciamentoProducao;
+  investidores?: Investidor[];
+  /** Critérios da conclusão do estudo. */
+  criterios?: CriteriosConclusao;
+}
+
+export interface CriteriosConclusao {
+  /** Margem mínima (lucro ÷ receita líquida) para o estudo ser classificado como viável. */
+  margemMinima?: number;
+  /** Exposição máxima aceitável, em R$ (valor positivo). */
+  exposicaoMaximaAceitavel?: number;
+}
+
+// ---------------------------------------------------------------- terreno
+
+export type TipoAquisicao = 'COMPRA' | 'PERMUTA' | 'MISTA';
+
+export interface Terreno {
+  area: number;
+  valorM2: number;
+  /** Valor por m² usado como base do ITBI (venal). */
+  valorM2Itbi: number;
+  /** Alíquota de ITBI + registro e escritura, sobre área × valorM2Itbi. */
+  aliquotaItbiRegistro: number;
+  outorga: number;
+  /** Comissão de corretagem sobre o valor comercial do terreno. */
+  comissaoTerrenoPct: number;
+  /** Comissão sobre a permuta, aplicada sobre o VGV permutado. */
+  comissaoPermutaPct: number;
+  aquisicao: TipoAquisicao;
+  /** Fração do VGV bruto entregue em permuta física (PERMUTA e MISTA). */
+  permutaPctVgv: number;
+  /** Parcela paga em dinheiro na aquisição MISTA. */
+  valorDinheiroMista: number;
+  pagamento: PagamentoTerreno;
+}
+
+export interface PagamentoTerreno {
+  mesEntrada: number;
+  /** Valor da entrada. Se omitido, o custo inteiro vai na entrada. */
+  valorEntrada?: number;
+  nParcelas: number;
+  mesPrimeiraParcela: number;
+}
+
+// ---------------------------------------------------------------- mix
+
+export interface Tipologia {
+  id: string;
+  nome: string;
+  quantidade: number;
+  areaPrivativa: number;
+  precoM2: number;
+}
+
+// ---------------------------------------------------------------- obra
+
+export type Distribuicao =
+  | { tipo: 'LINEAR' }
+  /** Curva S logística: F(x) = x^a / (x^a + (1-x)^a). */
+  | { tipo: 'CURVA_S'; expoente: number }
+  /** Pesos por mês relativo da obra (1 = primeiro mês). Normalizados pelo motor. */
+  | { tipo: 'MANUAL'; pesos: number[] };
+
+export interface AreaObra {
+  nome: string;
+  area: number;
+  coeficiente: number;
+}
+
+export interface Verba {
+  nome: string;
+  valor: number;
+}
+
+export interface Obra {
+  mesInicio: number;
+  prazoMeses: number;
+  distribuicao: Distribuicao;
+  /** Áreas reais por ambiente, incluindo a área privativa, com coeficiente de equivalência. */
+  areas: AreaObra[];
+  /** Área privativa usada nos indicadores de custo/m² privativo. */
+  areaPrivativa: number;
+  custoM2Equivalente: number;
+  /** Projetos: R$/m² sobre a área total real. */
+  projetosM2AreaTotal: number;
+  /** Infraestrutura: R$/m² sobre a área do terreno. */
+  infraM2Terreno: number;
+  verbas: Verba[];
+  manutencaoPctObra: number;
+  /** Meses depois do último mês de obra em que a manutenção é lançada. */
+  manutencaoMesesAposFim: number;
+  taxaAdmPctObra: number;
+}
+
+// ---------------------------------------------------------------- vendas
+
+/**
+ * Regra de contagem das parcelas semestrais e anuais.
+ * - PRAZO_RESTANTE: parcelas que cabem entre a venda e o fim da obra (padrão).
+ * - LEGADO_PLANILHA: reproduz a fórmula da planilha original, que ancora a contagem
+ *   no mês 1 do fluxo e por isso gera menos parcelas (ver doc, erro P12).
+ */
+export type ContagemIntermediarias = 'PRAZO_RESTANTE' | 'LEGADO_PLANILHA';
+
+export interface PlanoPagamento {
+  sinalPct: number;
+  mensaisPct: number;
+  semestraisPct: number;
+  anuaisPct: number;
+  /** Meses depois do fim da obra em que ocorre o repasse (financiamento do comprador). */
+  repasseMesesAposObra: number;
+  contagemIntermediarias: ContagemIntermediarias;
+}
+
+export interface VendaPersonalizada {
+  tipologiaId: string;
+  quantidade: number;
+  desconto: number;
+  /** Fração do valor com desconto recebida em cada mês. */
+  recebimento: MapaMensal;
+}
+
+export interface Vendas {
+  /** Fração do VGV à venda vendida em cada mês. */
+  vendasPct: MapaMensal;
+  /** Fração do VGV à venda distratada em cada mês. */
+  distratosPct: MapaMensal;
+  plano: PlanoPagamento;
+  personalizadas: VendaPersonalizada[];
+  /** Custo do distrato como fração do valor distratado (multa paga, devolução etc.). */
+  custoDistratoPct: number;
+}
+
+// ---------------------------------------------------------------- despesas
+
+export type BaseVgv = 'VGV_BRUTO' | 'VGV_LIQUIDO';
+
+export interface Despesas {
+  marketingPct: number;
+  marketingBase: BaseVgv;
+  marketingDistribuicao: MapaMensal;
+  /** Comissão + premiação de vendas, sobre a receita líquida recebida no mês. */
+  comissaoPct: number;
+  taxaIncorporacao: {
+    pct: number;
+    base: BaseVgv;
+    mesInicio: number;
+    mesFim: number;
+  };
+}
+
+export interface LinhaImposto {
+  nome: string;
+  aliquota: number;
+  /** RECEITA entra nos custos operacionais; LUCRO entra depois do lucro operacional. Ambos incidem sobre a receita recebida. */
+  grupo: 'RECEITA' | 'LUCRO';
+}
+
+// ---------------------------------------------------------------- capital
+
+export interface FinanciamentoProducao {
+  /** Fração do custo de obra de cada mês liberada pelo banco. */
+  pctObra: number;
+  jurosAm: number;
+}
+
+export interface Investidor {
+  nome: string;
+  capital: number;
+  mesEntrada: number;
+  remuneracaoAa: number;
+  mesPrimeiroPagamento: number;
+  nParcelas: number;
+}

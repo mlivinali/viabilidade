@@ -1,0 +1,16 @@
+{
+  "name": "viabilidade",
+  "version": "1.0.0",
+  "description": "Motor de viabilidade de incorporação imobiliária",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -p ."
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.7"
+  },
+  "private": true,
+  "type": "module"
+}
