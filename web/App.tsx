@@ -551,7 +551,7 @@ export function App() {
             {aba === 'despesas' && <DespesasEtapa e={e} set={set} r={r} ir={ir} />}
             {aba === 'capital' && <CapitalEtapa e={e} set={set} r={r} ir={ir} />}
             {aba === 'fluxo' && r && <FluxoEtapa r={r} e={e} ir={ir} />}
-            {aba === 'resultado' && r && <ResultadoEtapa r={r} e={e} />}
+            {aba === 'resultado' && r && <ResultadoEtapa r={r} e={e} set={set} />}
             {aba === 'indicadores' && antiga(<Sensibilidade e={e} />)}
             {aba === 'json' && (
               <EditorJson

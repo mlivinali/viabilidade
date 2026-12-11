@@ -2,13 +2,14 @@ import type { Resultado } from '../../src/motor/calcular';
 import type { Estudo } from '../../src/motor/tipos';
 import { moeda, pct, rotuloMes } from '../formato';
 import { ETAPAS } from './etapas';
-import { Bloco, CabecalhoEtapa, ComoFunciona, Conferencia } from './moldura';
+import { Bloco, CabecalhoEtapa, ComoFunciona, Conferencia, RessalvasDaEtapa } from './moldura';
+import { FaixasDeReferencia } from './FaixasReferencia';
 import { ComposicaoDoVgv, ParaOndeVaiOVgv } from './VisaoGeral';
 import { textoConclusao } from './vgv';
 
 type Linha = { tipo: 'grupo'; nome: string } | { tipo: 'item' | 'total'; nome: string; valor: number; antesDaReceita?: boolean };
 
-export function ResultadoEtapa({ r, e }: { r: Resultado; e: Estudo }) {
+export function ResultadoEtapa({ r, e, set }: { r: Resultado; e: Estudo; set: (f: (d: Estudo) => void) => void }) {
   const d = r.dre;
   const etapa = ETAPAS.find((x) => x.id === 'resultado')!;
   const naoRecebido = r.mix.vgvBruto - r.mix.vgvPermuta - d.receitaLiquida;
@@ -46,6 +47,7 @@ export function ResultadoEtapa({ r, e }: { r: Resultado; e: Estudo }) {
   return (
     <>
       <CabecalhoEtapa etapa={etapa} />
+      <RessalvasDaEtapa r={r} id="resultado" />
       <ComoFunciona>
         <p>
           O resultado parte do <b>VGV bruto</b> (todas as unidades a preço de tabela) e desconta o que nunca vira receita: as unidades dadas em permuta, os
@@ -115,6 +117,10 @@ export function ResultadoEtapa({ r, e }: { r: Resultado; e: Estudo }) {
           </div>
       </Bloco>
 
+      <Bloco n={6} titulo="Faixas de referência da empresa" subtitulo="Compare o estudo com os limites que a empresa considera saudáveis.">
+        <FaixasDeReferencia e={e} set={set} r={r} />
+      </Bloco>
+
       <Conferencia
         itens={[
           { rotulo: 'Receita líquida', valor: moeda(d.receitaLiquida), nota: `${pct(d.receitaLiquida / maior, 1)} do VGV bruto` },
@@ -157,8 +163,9 @@ function Indicadores({ r, e }: { r: Resultado; e: Estudo }) {
       tom: i.mirrAa === null ? undefined : i.mirrAa >= tma ? 'bom' : 'ruim',
       oque: 'A taxa de retorno do negócio. O dinheiro que entra é considerado reaplicado à TMA, e o que sai é trazido a valor presente pela TMA, por isso o resultado é sempre um número só.',
       formula: 'TIR mod. = (VF das entradas ÷ VP das saídas)^(1/(meses − 1)) − 1, anualizada: (1 + mensal)¹² − 1',
-      leitura:
-        i.tirAm !== null && i.mirrAm !== null && i.tirAm > 2 * i.mirrAm
+      leitura: !i.tirConfiavel
+        ? `A TIR comum não é mostrada: o fluxo troca de sinal ${i.trocasDeSinal} vezes, e com isso ela pode ter mais de um valor. A modificada não tem esse problema. Comparada à TMA de ${pct(tma, 1)} ao ano.`
+        : i.tirAm !== null && i.mirrAm !== null && i.tirAm > 2 * i.mirrAm
           ? `A TIR comum dá ${pct((1 + i.tirAm) ** 12 - 1, 0)} ao ano porque o desembolso inicial é pequeno perto do que entra depois; ela supõe reinvestir tudo a essa mesma taxa. Use a modificada.`
           : `Comparada à TMA de ${pct(tma, 1)} ao ano.`,
     },
