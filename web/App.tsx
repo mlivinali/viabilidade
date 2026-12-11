@@ -7,7 +7,6 @@ import { api, ErroHttp, NaoAutenticado, type ItemLista, type Versao } from './ap
 import { Capital } from './entrada/Capital';
 import { Despesas } from './entrada/Despesas';
 import { Obra } from './entrada/Obra';
-import { Terrenos } from './entrada/Terrenos';
 import modelo from './modelo-estudo.json';
 import { FluxoMensal, Sensibilidade } from './resultado/Resultados';
 import { Botao } from './ui';
@@ -18,6 +17,7 @@ import { VendasEtapa } from './v2/VendasEtapa';
 import { VisaoGeral } from './v2/VisaoGeral';
 import { DatasEtapa } from './v2/DatasEtapa';
 import { ProdutoEtapa } from './v2/ProdutoEtapa';
+import { TerrenoEtapa } from './v2/TerrenoEtapa';
 import demoIcone from './v2/demo-icone.json';
 import { confirmar, HospedeDialogo, pedirTexto } from './v2/dialogo';
 import './v2/estilo-v2.css';
@@ -544,7 +544,7 @@ export function App() {
             {aba === 'visao' && r && <VisaoGeral r={r} e={e} ir={ir} />}
             {aba === 'datas' && <DatasEtapa e={e} set={set} r={r} ir={ir} />}
             {aba === 'mix' && <ProdutoEtapa e={e} set={set} r={r} ir={ir} />}
-            {aba === 'terreno' && antiga(<Terrenos e={e} set={set} r={r} />)}
+            {aba === 'terreno' && <TerrenoEtapa e={e} set={set} r={r} ir={ir} />}
             {aba === 'obra' && antiga(<Obra e={e} set={set} r={r} />)}
             {aba === 'vendas' && <VendasEtapa e={e} set={set} r={r} />}
             {aba === 'despesas' && antiga(<Despesas e={e} set={set} r={r} />)}

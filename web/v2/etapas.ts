@@ -55,6 +55,7 @@ export const ETAPAS: Etapa[] = [
     titulo: 'Terreno',
     pergunta: 'Quanto custa o terreno, em dinheiro e em permuta, e quando é pago.',
     produz: (r) => moeda(r.terreno.custoCaixa + r.mix.vgvPermuta),
+    nova: true,
   },
   {
     id: 'obra',

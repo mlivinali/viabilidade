@@ -359,3 +359,17 @@ details.ferramentas[open] > summary { margin-bottom: 14px; }
 .detalhe-conf summary { cursor: pointer; display: flex; gap: 10px; align-items: center; font-size: 14px; }
 .detalhe-conf[open] summary { margin-bottom: 8px; }
 .tabela-mix td.acoes .x { display: inline-block; margin: 0 2px; }
+
+/* ---- Controles comuns ---- */
+.segmentado { display: inline-flex; border: 1px solid #c9cddb; border-radius: 7px; overflow: hidden; }
+.segmentado button { font: inherit; font-size: 14px; padding: 7px 14px; background: #fff; border: 0; border-right: 1px solid #c9cddb; cursor: pointer; color: #1F2749; }
+.segmentado button:last-child { border-right: 0; }
+.segmentado button.ativo { background: #1F2749; color: #fff; }
+.cronograma-leitura summary { cursor: pointer; font-size: 14px; color: #1F2749; margin: 6px 0; }
+.tabela-v2.compacta { font-size: 13px; max-width: 520px; }
+.tabela-v2.compacta td, .tabela-v2.compacta th { padding: 3px 10px 3px 0; }
+.subbloco { border-top: 1px solid #eceef4; margin-top: 16px; padding-top: 12px; }
+.subbloco > h4 { margin: 0 0 8px; font-size: 14px; color: #1F2749; text-transform: uppercase; letter-spacing: .03em; }
+.indicadores-linha { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-top: 12px; font-size: 14px; color: #4a5068; }
+.indicadores-linha b { color: #1F2749; }
+.subbloco.primeiro { border-top: 0; margin-top: 0; padding-top: 0; }

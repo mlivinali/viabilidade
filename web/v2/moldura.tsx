@@ -242,3 +242,51 @@ export function RessalvasDaEtapa({ r, id }: { r: Resultado | null; id: IdEtapa }
     </div>
   );
 }
+
+/** Escolha entre poucas opções, todas visíveis (no lugar de um select). */
+export function Segmentado<T extends string>({ valor, opcoes, onChange }: { valor: T; opcoes: [T, string][]; onChange: (v: T) => void }) {
+  return (
+    <div className="segmentado" role="radiogroup">
+      {opcoes.map(([v, rot]) => (
+        <button key={v} type="button" role="radio" aria-checked={v === valor} className={v === valor ? 'ativo' : ''} onClick={() => onChange(v)}>
+          {rot}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Cronograma de pagamentos só de leitura: mês, data e valor dos meses com movimento. */
+export function CronogramaLeitura({ fluxo, mesBase, titulo }: { fluxo: number[]; mesBase: string; titulo?: string }) {
+  const meses = fluxo.map((v, k) => [k + 1, v] as const).filter(([, v]) => Math.abs(v) > 0.005);
+  const total = meses.reduce((a, [, v]) => a + v, 0);
+  if (!meses.length) return <p className="cinza">Sem pagamentos no cronograma.</p>;
+  return (
+    <details className="cronograma-leitura" open={meses.length <= 6}>
+      <summary>
+        {titulo ?? 'Cronograma'}: {meses.length} {meses.length === 1 ? 'pagamento' : 'pagamentos'}, de {rotuloMes(mesBase, meses[0][0])} a{' '}
+        {rotuloMes(mesBase, meses[meses.length - 1][0])} · total {moeda(total)}
+      </summary>
+      <table className="tabela-v2 compacta">
+        <thead>
+          <tr>
+            <th>Mês</th>
+            <th>Data</th>
+            <th className="dir">Valor</th>
+            <th className="dir">% do total</th>
+          </tr>
+        </thead>
+        <tbody>
+          {meses.map(([m, v]) => (
+            <tr key={m}>
+              <td>{m}</td>
+              <td>{rotuloMes(mesBase, m)}</td>
+              <td className="dir">{moeda(v)}</td>
+              <td className="dir cinza">{pct(v / total, 1)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </details>
+  );
+}
