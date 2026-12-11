@@ -121,8 +121,9 @@ export function VisaoGeral({ r, e, ir }: { r: Resultado; e: Estudo; ir: (id: IdE
   const obs = r.ressalvas.filter((x) => x.nivel === 'OBSERVACAO');
   const viavel = r.conclusao.viavel;
   // Com pendências, o selo diz o que os números indicam sem contar as próprias pendências.
-  const pelosNumeros = i.vpl >= 0 && (i.mirrAa === null || i.mirrAa >= e.tmaAa);
+  // Mesmos critérios do motor (VPL, TIR mod., margem e exposição definidos em Datas e critérios).
   const motivos = r.conclusao.motivos.filter((m) => !/ressalva/i.test(m));
+  const pelosNumeros = motivos.length === 0;
   return (
     <>
       <CabecalhoEtapa etapa={ETAPAS[0]} />

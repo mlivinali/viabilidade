@@ -4,7 +4,7 @@ import type { Estudo } from '../../src/motor/tipos';
 import { moeda, pct } from '../formato';
 import { NumInput } from '../ui';
 import { ETAPAS, type IdEtapa } from './etapas';
-import { Bloco, CabecalhoEtapa, CampoV2, ComoFunciona, Conferencia, GradeCampos, rotuloMesLongo } from './moldura';
+import { Bloco, CabecalhoEtapa, CampoV2, ComoFunciona, Conferencia, GradeCampos, RessalvasDaEtapa, rotuloMesLongo } from './moldura';
 
 /** "2026-09" + 1 mês = "2026-10" (o input mostra o mês 1; o estudo guarda o mês anterior). */
 function somarMes(aaaamm: string, n: number): string {
@@ -24,6 +24,13 @@ export function DatasEtapa({ e, set, r, ir }: { e: Estudo; set: (f: (d: Estudo) 
 
   type Criterio = { nome: string; regra: ReactNode; valor: string; atende: boolean | null; explica: string };
   const criterios: Criterio[] = [
+    {
+      nome: 'TMA informada',
+      regra: <>TMA maior que zero</>,
+      valor: `${pct(e.tmaAa, 2)} a.a.`,
+      atende: e.tmaAa > 0,
+      explica: 'Sem TMA, VPL e TIR não têm com o que ser comparados.',
+    },
     {
       nome: 'VPL não negativo',
       regra: <>VPL ≥ 0, descontado à TMA</>,
@@ -88,6 +95,7 @@ export function DatasEtapa({ e, set, r, ir }: { e: Estudo; set: (f: (d: Estudo) 
   return (
     <>
       <CabecalhoEtapa etapa={etapa} />
+      <RessalvasDaEtapa r={r} id="datas" />
       <ComoFunciona>
         <p>
           O estudo é um cronograma mensal. O <b>mês 1</b> é o primeiro mês do estudo, e toda data das outras páginas (vendas, obra, parcelas, aportes) é contada
@@ -123,7 +131,7 @@ export function DatasEtapa({ e, set, r, ir }: { e: Estudo; set: (f: (d: Estudo) 
       <Bloco n={2} titulo="Datas do estudo" subtitulo="Você define o mês 1. As demais datas vêm das outras páginas e aparecem aqui para conferência.">
         <div className="subtitulo-grade">Você preenche</div>
         <GradeCampos colunas={4}>
-          <CampoV2 rotulo="Mês 1 do estudo" ajuda="Primeiro mês do cronograma. Todas as datas do estudo são contadas a partir dele." calculado="mês 1 do cronograma">
+          <CampoV2 rotulo="Mês 1 do estudo" ajuda="Primeiro mês do cronograma. Todas as datas do estudo são contadas a partir dele." calculado={r ? `o estudo vai de ${rotuloMesLongo(e.mesBase, 1)} a ${rotuloMesLongo(e.mesBase, r.fluxo.meses)}` : ''}>
             <input type="month" value={somarMes(e.mesBase, 1)} onChange={(ev) => ev.target.value && set((d) => void (d.mesBase = somarMes(ev.target.value, -1)))} />
           </CampoV2>
           <CampoV2

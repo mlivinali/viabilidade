@@ -10,10 +10,12 @@ export function NumInput(props: {
   casas?: number;
   vazioPermitido?: boolean;
   largura?: number;
+  /** Mostra separador de milhar quando o campo não está em edição. */
+  agrupar?: boolean;
 }) {
   const escala = props.escala ?? 1;
-  const mostrar = (v: number | undefined) =>
-    v === undefined || !Number.isFinite(v) ? '' : (v * escala).toLocaleString('pt-BR', { maximumFractionDigits: props.casas ?? 6, useGrouping: false });
+  const mostrar = (v: number | undefined, agrupar = !!props.agrupar) =>
+    v === undefined || !Number.isFinite(v) ? '' : (v * escala).toLocaleString('pt-BR', { maximumFractionDigits: props.casas ?? 6, useGrouping: agrupar });
   const [texto, setTexto] = useState(mostrar(props.valor));
   const [foco, setFoco] = useState(false);
   useEffect(() => {
@@ -35,7 +37,10 @@ export function NumInput(props: {
       style={props.largura ? { width: props.largura } : undefined}
       value={texto}
       inputMode="decimal"
-      onFocus={() => setFoco(true)}
+      onFocus={() => {
+        setFoco(true);
+        if (props.agrupar) setTexto(mostrar(props.valor, false));
+      }}
       onChange={(e) => setTexto(e.target.value)}
       onBlur={() => {
         setFoco(false);

@@ -7,7 +7,6 @@ import { api, ErroHttp, NaoAutenticado, type ItemLista, type Versao } from './ap
 import { Capital } from './entrada/Capital';
 import { Despesas } from './entrada/Despesas';
 import { Obra } from './entrada/Obra';
-import { Produto } from './entrada/Produto';
 import { Terrenos } from './entrada/Terrenos';
 import modelo from './modelo-estudo.json';
 import { FluxoMensal, Sensibilidade } from './resultado/Resultados';
@@ -18,6 +17,7 @@ import { ResultadoEtapa } from './v2/ResultadoEtapa';
 import { VendasEtapa } from './v2/VendasEtapa';
 import { VisaoGeral } from './v2/VisaoGeral';
 import { DatasEtapa } from './v2/DatasEtapa';
+import { ProdutoEtapa } from './v2/ProdutoEtapa';
 import demoIcone from './v2/demo-icone.json';
 import { confirmar, HospedeDialogo, pedirTexto } from './v2/dialogo';
 import './v2/estilo-v2.css';
@@ -543,7 +543,7 @@ export function App() {
             {calculo.erro && <div className="aviso erro">O estudo não pôde ser calculado: {calculo.erro}</div>}
             {aba === 'visao' && r && <VisaoGeral r={r} e={e} ir={ir} />}
             {aba === 'datas' && <DatasEtapa e={e} set={set} r={r} ir={ir} />}
-            {aba === 'mix' && antiga(<Produto e={e} set={set} r={r} />)}
+            {aba === 'mix' && <ProdutoEtapa e={e} set={set} r={r} ir={ir} />}
             {aba === 'terreno' && antiga(<Terrenos e={e} set={set} r={r} />)}
             {aba === 'obra' && antiga(<Obra e={e} set={set} r={r} />)}
             {aba === 'vendas' && <VendasEtapa e={e} set={set} r={r} />}

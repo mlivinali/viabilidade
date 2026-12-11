@@ -47,6 +47,7 @@ export const ETAPAS: Etapa[] = [
     titulo: 'Produto e VGV',
     pergunta: 'O que será vendido e quanto vale.',
     produz: (r) => moeda(r.mix.vgvBruto),
+    nova: true,
   },
   {
     id: 'terreno',

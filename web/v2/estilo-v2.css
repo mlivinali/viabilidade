@@ -333,3 +333,29 @@ details.ferramentas[open] > summary { margin-bottom: 14px; }
 .tabmeses .alerta { color: #b3261e; }
 .tabmeses-acoes { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 6px; font-size: 13px; }
 .tabmeses-acoes .sep { width: 1px; height: 18px; background: #dfe2ec; margin: 0 4px; }
+
+/* ---- Ressalvas no topo da etapa ---- */
+.ressalvas-etapa { display: grid; gap: 6px; margin: 0 0 16px; }
+.ressalva-etapa { padding: 8px 12px; border-radius: 6px; font-size: 14px; border-left: 4px solid; }
+.ressalva-etapa.pendente { background: #fdecea; border-color: #b3261e; color: #5c1410; }
+.ressalva-etapa.atencao { background: #fff6e5; border-color: #c98a00; color: #5a3d00; }
+
+/* ---- Produto e VGV ---- */
+.rolagem-x { overflow-x: auto; }
+.tabela-mix td { vertical-align: middle; }
+.tabela-mix .nome-tip { width: 100%; min-width: 170px; font: inherit; padding: 5px 8px; border: 1px solid #d5d9e5; border-radius: 5px; }
+.tabela-mix td.ordem { white-space: nowrap; width: 1%; }
+.tabela-mix td.ordem .x { padding: 0 3px; font-size: 13px; }
+.tabela-mix td.ordem .x:disabled { opacity: 0.25; }
+.tabela-mix td.acoes, .tabela-v2 td.acoes { white-space: nowrap; }
+.calc-editavel input.num { background: #f6f7fb; border-style: dashed; }
+.calc-editavel input.num:focus { background: #fff; border-style: solid; }
+.barra-peso { height: 12px; background: #f0f1f6; border-radius: 3px; overflow: hidden; }
+.barra-peso span { display: block; height: 100%; background: #DA795B; border-radius: 0 4px 4px 0; }
+.linha-conf { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 12px; font-size: 14px; }
+
+.tabela-mix { font-size: 13px; }
+.tabela-mix th, .tabela-mix td { padding-left: 4px; padding-right: 4px; }
+.detalhe-conf summary { cursor: pointer; display: flex; gap: 10px; align-items: center; font-size: 14px; }
+.detalhe-conf[open] summary { margin-bottom: 8px; }
+.tabela-mix td.acoes .x { display: inline-block; margin: 0 2px; }

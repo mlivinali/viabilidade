@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import type { Resultado } from '../../src/motor/calcular';
 import type { Estudo } from '../../src/motor/tipos';
 import { moeda, pct, rotuloMes } from '../formato';
-import { ETAPAS, type Etapa, type IdEtapa } from './etapas';
+import { ETAPA_DA_RESSALVA, ETAPAS, type Etapa, type IdEtapa } from './etapas';
 
 /** ⓘ com a explicação do campo; abre ao passar o mouse ou ao clicar. */
 export function Ajuda({ children }: { children: ReactNode }) {
@@ -223,6 +223,22 @@ export function GradeCampos({ children, colunas = 4 }: { children: ReactNode; co
   return (
     <div className="grade-campos" style={{ gridTemplateColumns: `repeat(${colunas}, minmax(0, 1fr))` }}>
       {children}
+    </div>
+  );
+}
+
+/** Pendências e observações do motor que pertencem a esta etapa, no topo da página. */
+export function RessalvasDaEtapa({ r, id }: { r: Resultado | null; id: IdEtapa }) {
+  if (!r) return null;
+  const minhas = r.ressalvas.filter((x) => (ETAPA_DA_RESSALVA[x.codigo] ?? 'visao') === id);
+  if (!minhas.length) return null;
+  return (
+    <div className="ressalvas-etapa">
+      {minhas.map((x, k) => (
+        <div key={k} className={`ressalva-etapa ${x.nivel === 'IMPEDITIVA' ? 'pendente' : 'atencao'}`}>
+          <b>{x.nivel === 'IMPEDITIVA' ? 'Pendência' : 'Observação'}:</b> {x.mensagem}
+        </div>
+      ))}
     </div>
   );
 }
