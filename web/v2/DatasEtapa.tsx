@@ -3,6 +3,7 @@ import type { Resultado } from '../../src/motor/calcular';
 import type { Estudo } from '../../src/motor/tipos';
 import { moeda, pct } from '../formato';
 import { NumInput } from '../ui';
+import { BlocoCorrecao } from './BlocoCorrecao';
 import { ETAPAS, type IdEtapa } from './etapas';
 import { Bloco, CabecalhoEtapa, CampoV2, ComoFunciona, Conferencia, GradeCampos, RessalvasDaEtapa, rotuloMesLongo } from './moldura';
 
@@ -167,13 +168,26 @@ export function DatasEtapa({ e, set, r, ir }: { e: Estudo; set: (f: (d: Estudo) 
           >
             <NumInput valor={e.tmaAa} escala={100} onChange={(v) => set((d) => void (d.tmaAa = v ?? 0))} />
           </CampoV2>
+          <CampoV2
+            rotulo="A TMA é"
+            ajuda="Nominal: inclui a inflação (use quando o estudo corrige valores por índice). Real: acima da inflação (use quando o estudo está todo a preços da data-base)."
+            calculado={e.indexacao?.ativa ? 'o estudo corrige valores: use nominal' : 'o estudo está a preços da data-base: use real'}
+          >
+            <select value={e.tmaBase ?? ''} onChange={(ev) => set((d) => void (d.tmaBase = (ev.target.value || undefined) as 'NOMINAL' | 'REAL' | undefined))}>
+              <option value="">não informado</option>
+              <option value="NOMINAL">nominal (com inflação)</option>
+              <option value="REAL">real (acima da inflação)</option>
+            </select>
+          </CampoV2>
         </GradeCampos>
         {e.tmaAa <= 0 && (
           <p className="alerta-v2">Com TMA zero, o VPL vira só a soma do caixa e não mede se o negócio vale a pena. Informe a TMA para a conclusão do estudo valer.</p>
         )}
       </Bloco>
 
-      <Bloco n={4} titulo="Critérios de decisão" subtitulo="O estudo é classificado como viável quando todos os critérios avaliados são atendidos.">
+      <BlocoCorrecao n={4} e={e} set={set} r={r} />
+
+      <Bloco n={5} titulo="Critérios de decisão" subtitulo="O estudo é classificado como viável quando todos os critérios avaliados são atendidos.">
         <table className="tabela-v2 tabela-criterios">
           <thead>
             <tr>

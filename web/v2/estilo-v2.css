@@ -387,3 +387,8 @@ details.ferramentas[open] > summary { margin-bottom: 14px; }
 .peso-mes small { grid-column: 1 / -1; color: #8a8fa3; }
 .pag-proprio input[type=checkbox] { width: auto; margin: 0; }
 .pag-proprio label { justify-content: flex-start; white-space: nowrap; }
+.liga { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; font-size: 14px; margin-bottom: 8px; }
+.liga input[type=checkbox] { width: auto; margin: 0; }
+.linha-campos { display: flex; gap: 6px; align-items: center; }
+.linha-campos select { flex: 1; }
+.tabela-v2 tr.destaque-linha td { background: #fbf1ed; }
