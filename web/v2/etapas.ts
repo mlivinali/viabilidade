@@ -111,6 +111,7 @@ export const ETAPAS: Etapa[] = [
     titulo: 'Indicadores e sensibilidade',
     pergunta: 'VPL, taxa de retorno, payback, e o que acontece se preço ou custo mudarem.',
     produz: (r) => moeda(r.indicadores.vpl),
+    nova: true,
   },
 ];
 

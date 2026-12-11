@@ -1,14 +1,14 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { calcular, type Resultado } from '../src/motor/calcular';
 import { migrar } from '../src/motor/migrar';
 import type { Estudo } from '../src/motor/tipos';
 import { importarEveV3 } from '../src/importar/eveV3';
 import { api, ErroHttp, NaoAutenticado, type ItemLista, type Versao } from './api';
 import modelo from './modelo-estudo.json';
-import { Sensibilidade } from './resultado/Resultados';
+import { IndicadoresEtapa } from './v2/IndicadoresEtapa';
 import { Botao } from './ui';
 import { ETAPAS, ROTULO_SITUACAO, situacaoDaEtapa, type IdEtapa } from './v2/etapas';
-import { AvisoTelaAntiga, CabecalhoEtapa, NavEtapas, Regua } from './v2/moldura';
+import { NavEtapas, Regua } from './v2/moldura';
 import { ResultadoEtapa } from './v2/ResultadoEtapa';
 import { VendasEtapa } from './v2/VendasEtapa';
 import { VisaoGeral } from './v2/VisaoGeral';
@@ -375,14 +375,6 @@ export function App() {
 
   const r = calculo.r;
   const e = aberto?.estudo;
-  const etapa = ETAPAS.find((x) => x.id === aba);
-  const antiga = (conteudo: ReactNode) => (
-    <>
-      {etapa && <CabecalhoEtapa etapa={etapa} />}
-      <AvisoTelaAntiga />
-      {conteudo}
-    </>
-  );
   return (
     <div className="app-v2">
       <header className="barra">
@@ -552,7 +544,7 @@ export function App() {
             {aba === 'capital' && <CapitalEtapa e={e} set={set} r={r} ir={ir} />}
             {aba === 'fluxo' && r && <FluxoEtapa r={r} e={e} ir={ir} />}
             {aba === 'resultado' && r && <ResultadoEtapa r={r} e={e} set={set} />}
-            {aba === 'indicadores' && antiga(<Sensibilidade e={e} />)}
+            {aba === 'indicadores' && r && <IndicadoresEtapa r={r} e={e} ir={ir} />}
             {aba === 'json' && (
               <EditorJson
                 e={e}
