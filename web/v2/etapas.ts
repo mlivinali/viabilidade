@@ -79,6 +79,7 @@ export const ETAPAS: Etapa[] = [
     titulo: 'Despesas comerciais e impostos',
     pergunta: 'Marketing, comissão, taxa de incorporação e tributos.',
     produz: (r) => moeda(r.dre.marketing + r.dre.comissao + r.dre.taxaIncorporacao + r.dre.impostosReceita + r.dre.impostosLucro),
+    nova: true,
   },
   {
     id: 'capital',

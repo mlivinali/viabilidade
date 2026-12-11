@@ -5,7 +5,6 @@ import type { Estudo } from '../src/motor/tipos';
 import { importarEveV3 } from '../src/importar/eveV3';
 import { api, ErroHttp, NaoAutenticado, type ItemLista, type Versao } from './api';
 import { Capital } from './entrada/Capital';
-import { Despesas } from './entrada/Despesas';
 import modelo from './modelo-estudo.json';
 import { FluxoMensal, Sensibilidade } from './resultado/Resultados';
 import { Botao } from './ui';
@@ -18,6 +17,7 @@ import { DatasEtapa } from './v2/DatasEtapa';
 import { ProdutoEtapa } from './v2/ProdutoEtapa';
 import { TerrenoEtapa } from './v2/TerrenoEtapa';
 import { ObraEtapa } from './v2/ObraEtapa';
+import { DespesasEtapa } from './v2/DespesasEtapa';
 import demoIcone from './v2/demo-icone.json';
 import { confirmar, HospedeDialogo, pedirTexto } from './v2/dialogo';
 import './v2/estilo-v2.css';
@@ -547,7 +547,7 @@ export function App() {
             {aba === 'terreno' && <TerrenoEtapa e={e} set={set} r={r} ir={ir} />}
             {aba === 'obra' && <ObraEtapa e={e} set={set} r={r} ir={ir} />}
             {aba === 'vendas' && <VendasEtapa e={e} set={set} r={r} />}
-            {aba === 'despesas' && antiga(<Despesas e={e} set={set} r={r} />)}
+            {aba === 'despesas' && <DespesasEtapa e={e} set={set} r={r} ir={ir} />}
             {aba === 'capital' && antiga(<Capital e={e} set={set} r={r} />)}
             {aba === 'fluxo' && r && antiga(<FluxoMensal r={r} e={e} />)}
             {aba === 'resultado' && r && <ResultadoEtapa r={r} e={e} />}
