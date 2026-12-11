@@ -32,6 +32,16 @@ export interface Estudo {
   investidores?: Investidor[];
   /** Critérios da conclusão do estudo. */
   criterios?: CriteriosConclusao;
+  /** Base da TMA informada. O fluxo é nominal quando há indexação ativa e real (moeda constante) quando não há. */
+  tmaBase?: 'NOMINAL' | 'REAL';
+  /** Correção monetária opcional de receitas e custos. Ausente ou inativa = moeda constante. */
+  indexacao?: Indexacao;
+  /** Regime tributário declarado, usado para alertas. As alíquotas continuam em `impostos`. */
+  tributacao?: Tributacao;
+  /** Faixas de referência editáveis para comparar os indicadores do estudo. */
+  referencias?: FaixasReferencia;
+  /** Ajustes unidade a unidade da tabela de vendas. */
+  tabelaVendas?: TabelaVendasEntrada;
 }
 
 export interface CriteriosConclusao {
@@ -39,6 +49,74 @@ export interface CriteriosConclusao {
   margemMinima?: number;
   /** Exposição máxima aceitável, em R$ (valor positivo). */
   exposicaoMaximaAceitavel?: number;
+  /** Retorno mínimo sobre a exposição máxima (lucro ÷ exposição máxima). */
+  retornoMinimoSobreExposicao?: number;
+}
+
+// ---------------------------------------------------------------- indexação
+
+export interface Indice {
+  nome: string;
+  /** Variação anual projetada (fração). O motor usa a taxa mensal equivalente. */
+  taxaAa: number;
+}
+
+/**
+ * Correção monetária.
+ * - receita: o saldo de cada contrato é corrigido pelo índice desde a venda (ou desde `mesInicio`, o que for
+ *   maior) até o pagamento de cada parcela, limitado ao fim da obra. Depois das chaves vale `posChaves`
+ *   (índice + juros), se informado; sem ele, o saldo não é mais corrigido.
+ *   `reajustarTabela` também corrige o preço de tabela entre `mesInicio` e o mês de cada venda.
+ * - obra: cada desembolso de obra é corrigido pelo índice desde `mesInicio` até o mês do desembolso.
+ * Vendas personalizadas (cronograma fixo) e o terreno não são corrigidos.
+ */
+export interface Indexacao {
+  ativa: boolean;
+  /** Índices disponíveis, por id (ex.: INCC, IPCA). */
+  indices: Record<string, Indice>;
+  receita?: {
+    ativa: boolean;
+    indice: string;
+    /** Mês a partir do qual a correção conta. Padrão 1. */
+    mesInicio?: number;
+    reajustarTabela?: boolean;
+    posChaves?: { indice?: string; jurosAa?: number };
+  };
+  obra?: {
+    ativa: boolean;
+    indice: string;
+    mesInicio?: number;
+  };
+}
+
+// ---------------------------------------------------------------- tributação e referências
+
+export interface Tributacao {
+  regime: 'RET' | 'RET_INTERESSE_SOCIAL' | 'LUCRO_PRESUMIDO' | 'OUTRO';
+  /** A incorporação será submetida ao patrimônio de afetação (condição do RET). */
+  patrimonioAfetacao: boolean;
+  /** Mês previsto da opção pelo RET, AAAA-MM. Sem ele, o motor usa o mês base do estudo. */
+  mesOpcaoRet?: string;
+}
+
+export interface FaixasReferencia {
+  nome?: string;
+  /** Terreno (caixa + permutas) ÷ VGV bruto, máximo. */
+  terrenoPctVgvMax?: number;
+  /** Obra ÷ VGV líquido, máximo. */
+  obraPctVgvMax?: number;
+  /** Margem (lucro ÷ receita), mínimo. */
+  margemMin?: number;
+  /** Eficiência do produto (privativa ÷ equivalente). */
+  eficienciaMin?: number;
+  eficienciaMax?: number;
+  ticketMin?: number;
+  ticketMax?: number;
+}
+
+export interface TabelaVendasEntrada {
+  /** Ajustes por unidade. Unidades não listadas ficam no preço de tabela da tipologia. */
+  unidades: { tipologiaId: string; nome?: string; ajustePct?: number; precoManual?: number }[];
 }
 
 // ---------------------------------------------------------------- terreno
@@ -84,6 +162,20 @@ export interface Terreno {
   valorDinheiroMista: number;
   permuta: Permuta;
   pagamento: PagamentoTerreno;
+  /** Encargos adicionais com cronograma próprio (IPTU, registro, taxas), somados ao custo do terreno. */
+  encargos?: EncargoTerreno[];
+  /** Cronograma próprio de ITBI, outorga e comissões. O que não tiver cronograma segue `pagamento`. */
+  cronogramas?: { itbi?: Parcelamento; outorga?: Parcelamento; comissao?: Parcelamento };
+}
+
+export interface Parcelamento {
+  mesInicio: number;
+  nParcelas: number;
+}
+
+export interface EncargoTerreno extends Parcelamento {
+  nome: string;
+  valor: number;
 }
 
 export interface PagamentoTerreno {
@@ -142,6 +234,13 @@ export interface Obra {
   projetosM2AreaTotal: number;
   /** Infraestrutura: R$/m² sobre a área do terreno. */
   infraM2Terreno: number;
+  /** Pagamento próprio dos projetos e da infraestrutura, fora da curva de obra. */
+  projetosPagamento?: Parcelamento;
+  infraPagamento?: Parcelamento;
+  /** Contingência como fração do custo de obra, distribuída na curva. */
+  contingenciaPct?: number;
+  /** Manutenção dividida em n parcelas mensais a partir do mês da manutenção (padrão 1). */
+  manutencaoParcelas?: number;
   verbas: Verba[];
   manutencaoPctObra: number;
   /** Meses depois do último mês de obra em que a manutenção é lançada. */
@@ -241,6 +340,37 @@ export interface Vendas {
   personalizadas: VendaPersonalizada[];
   /** Custo do distrato como fração do valor distratado (multa paga, devolução etc.). */
   custoDistratoPct: number;
+  /** Modelo de distrato. Ausente = SIMPLES (o distrato abate a venda no mesmo mês). */
+  distrato?: ModeloDistrato;
+  inadimplencia?: Inadimplencia;
+  /** Custo de carregar unidades prontas não vendidas (condomínio, IPTU), ao mês, sobre o valor do estoque. */
+  estoquePosEntregaPctAm?: number;
+}
+
+/**
+ * Distrato COMPLETO: `distratosPct[d]` é a fração do VGV da linha distratada no mês d, tirada das vendas
+ * anteriores ainda ativas, na proporção do valor de cada uma. O contrato para de pagar, o incorporador retém
+ * `retencaoPct` do que recebeu e devolve o resto no prazo, e a unidade volta a ser vendida.
+ */
+export interface ModeloDistrato {
+  modelo: 'SIMPLES' | 'COMPLETO';
+  /** Fração retida do valor pago. */
+  retencaoPct: number;
+  /**
+   * HABITE_SE: devolução no mês seguinte ao fim da obra (ou ao distrato, se posterior).
+   * PRAZO: devolução `devolucaoMeses` depois do distrato.
+   */
+  devolucao: 'HABITE_SE' | 'PRAZO';
+  devolucaoMeses?: number;
+  /** Revenda da unidade distratada. Ausente = a unidade fica em estoque. */
+  revenda?: { mesesApos: number; descontoPct: number };
+}
+
+/** Fração de cada parcela (não vale para sinal e repasse) paga com atraso, e fração do atrasado que se perde. */
+export interface Inadimplencia {
+  pct: number;
+  atrasoMeses: number;
+  perdaPct: number;
 }
 
 export interface Catalogos {
@@ -337,6 +467,11 @@ export interface FinanciamentoPctObra extends FinanciamentoBase {
     /** Vendas líquidas acumuladas mínimas, como fração do VGV à venda das linhas. */
     vendasMin: number;
   };
+  /**
+   * Fração de cada repasse recebido usada para amortizar o saldo antes da quitação.
+   * Ausente = quitação integral em parcela única (comportamento da planilha).
+   */
+  amortizacaoRepassePct?: number;
 }
 
 export interface FinanciamentoExposicao extends FinanciamentoBase {

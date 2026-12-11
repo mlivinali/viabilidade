@@ -76,6 +76,45 @@ permuta financeira, cronogramas próprios do terreno, ato, amortização PRICE/S
 Diferença conhecida não exercitada pelo ÍCONE: em venda feita depois da entrega, o sistema põe o repasse em
 max(fim da obra, venda) + N; o motor, em max(fim da obra + N, venda).
 
+## Motor 0.7: recursos opcionais
+
+Todos os campos abaixo são opcionais. Sem eles, o motor calcula exatamente como antes (os testes de paridade com a
+planilha e com o ÍCONE não mudaram). Testes em `test/melhorias.test.ts`.
+
+| Recurso | Entrada (`Estudo`) | Saída (`Resultado`) |
+|---|---|---|
+| Correção monetária | `indexacao = { ativa, indices: { INCC: { nome, taxaAa } }, receita?: { ativa, indice, mesInicio?, reajustarTabela?, posChaves?: { indice?, jurosAa? } }, obra?: { ativa, indice, mesInicio? } }` | `fluxo.correcaoReceita`, `fluxo.correcaoObra` (já somadas em `receita` e `obra`), `indexacao = { receitaExtra, receitaExtraTabela, receitaExtraSaldo, obraExtra, manutencaoExtra, taxaAdmExtra, impostosExtra, efeitoLiquido }` |
+| Base da TMA | `tmaBase: 'NOMINAL' \| 'REAL'` | ressalva `TMA_BASE` se a base não combina com o fluxo |
+| Conclusão | `criterios.margemMinima`, `exposicaoMaximaAceitavel`, `retornoMinimoSobreExposicao` | `conclusao.classificacao` (`VIAVEL`, `VIAVEL_COM_PENDENCIAS`, `INVIAVEL`), `conclusao.criteriosPendentes`, `indicadores.retornoSobreExposicao`, `vplSobreExposicao`, `trocasDeSinal`, `tirConfiavel` |
+| Distrato completo | `vendas.distrato = { modelo: 'COMPLETO', retencaoPct, devolucao: 'HABITE_SE' \| 'PRAZO', devolucaoMeses?, revenda?: { mesesApos, descontoPct } }` | `vendas.devolucoes`, `vendas.retidoDistrato`, `dre.custoDistrato` |
+| Inadimplência | `vendas.inadimplencia = { pct, atrasoMeses, perdaPct }` | `vendas.perdaInadimplencia` |
+| Estoque pronto | `vendas.estoquePosEntregaPctAm` | `fluxo.custoEstoque`, `dre.custoEstoque`, `vendas.estoque` |
+| Financiamento | `financiamento.amortizacaoRepassePct` | amortizações mensais em `fluxo.financiamentoAmortizado` |
+| Terreno | `terrenos[].encargos[]` (IPTU etc.), `terrenos[].cronogramas = { itbi?, outorga?, comissao? }` | `terreno.itens[].encargos` |
+| Obra | `obra.contingenciaPct`, `obra.projetosPagamento`, `obra.infraPagamento`, `obra.manutencaoParcelas` | `obra.contingencia` |
+| Tributação | `tributacao = { regime, patrimonioAfetacao, mesOpcaoRet? }` | ressalvas `RET_SEM_AFETACAO`, `RET_ALIQUOTA`, `REFORMA_REGIME_REGULAR` |
+| Faixas de referência | `referencias = { nome?, terrenoPctVgvMax?, obraPctVgvMax?, margemMin?, eficienciaMin?, eficienciaMax?, ticketMin?, ticketMax? }` | `referencias[] = { indicador, valor, min?, max?, dentro }`, ressalva `FORA_FAIXA_REFERENCIA` |
+
+Regras da correção monetária: o saldo de cada contrato é corrigido da venda (ou de `mesInicio`, o que for maior) até o
+pagamento de cada parcela, limitado ao fim da obra; depois das chaves vale `posChaves`, se informado. `reajustarTabela`
+também corrige o preço entre `mesInicio` e a venda. Na obra, cada desembolso é corrigido desde `mesInicio`. Comissões
+continuam sobre o valor de contrato; impostos incidem sobre a receita corrigida (Lei 10.931/2004, art. 4º, § 1º).
+Vendas personalizadas e terreno não são corrigidos.
+
+Funções de análise (cada uma recalcula o motor inteiro):
+
+| Arquivo | Função | Para quê |
+|---|---|---|
+| `src/motor/estresse.ts` | `aplicarEstresse`, `cenarios`, `tornado` | Preço, custo, velocidade de vendas, prazo de obra, juros, índices, distratos e terreno; cenários lado a lado; ordem de impacto |
+| `src/motor/equilibrio.ts` | `pontoDeEquilibrio`, `equilibrios` | Preço mínimo, custo máximo, valor máximo do terreno e lentidão máxima das vendas para um alvo de margem, VPL ou lucro |
+| `src/motor/simulacao.ts` | `simular` | Monte Carlo com distribuições triangulares e semente fixa |
+| `src/motor/triagem.ts` | `triagemTerreno` | Conta estática do valor máximo do terreno a partir dos índices urbanísticos |
+| `src/motor/comparar.ts` | `compararEstudos`, `compararTributacao` | Vários estudos ou conjuntos de alíquotas lado a lado |
+| `src/motor/tabela.ts` | `tabelaVendas` | Tabela unidade a unidade com ajustes e rateio de custo |
+
+As premissas padrão de cenários, tornado e simulação são pontos de partida editáveis, não estatísticas de mercado.
+O motor não traz alíquotas de regimes diferentes do informado nem calcula o regime regular de IBS e CBS.
+
 ## App web e servidor
 
 - `web/`: app React (Vite). O motor roda no navegador, então cada alteração recalcula na hora.
