@@ -377,3 +377,13 @@ details.ferramentas[open] > summary { margin-bottom: 14px; }
 .pag-proprio label { display: flex; gap: 4px; align-items: center; cursor: pointer; }
 .pag-proprio-campos { margin-top: 4px; display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
 .pag-proprio-campos input.num { padding: 2px 4px; font-size: 12.5px; }
+.grafico-avanco { margin-top: 14px; }
+.grafico-avanco svg { width: 100%; height: auto; display: block; }
+.grafico-legenda { display: flex; gap: 18px; font-size: 12.5px; color: #4a5068; margin-bottom: 4px; }
+.leg-linha { display: inline-block; width: 18px; height: 2px; background: #DA795B; vertical-align: middle; margin-right: 4px; }
+.grafico-dica { font-size: 13px; min-height: 20px; margin-top: 4px; }
+.pesos-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.peso-mes { display: grid; grid-template-columns: 1fr auto; gap: 2px 6px; align-items: center; font-size: 12.5px; border: 1px solid #eceef4; border-radius: 6px; padding: 6px 8px; }
+.peso-mes small { grid-column: 1 / -1; color: #8a8fa3; }
+.pag-proprio input[type=checkbox] { width: auto; margin: 0; }
+.pag-proprio label { justify-content: flex-start; white-space: nowrap; }

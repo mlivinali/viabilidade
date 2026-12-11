@@ -63,6 +63,7 @@ export const ETAPAS: Etapa[] = [
     titulo: 'Obra',
     pergunta: 'Quanto custa construir, em quanto tempo e em que ritmo.',
     produz: (r) => moeda(r.obra.custoTotal),
+    nova: true,
   },
   {
     id: 'vendas',

@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import type { Resultado } from '../../src/motor/calcular';
-import type { Estudo } from '../../src/motor/tipos';
+import type { Estudo, Parcelamento } from '../../src/motor/tipos';
+import { NumInput } from '../ui';
 import { moeda, pct, rotuloMes } from '../formato';
 import { ETAPA_DA_RESSALVA, ETAPAS, type Etapa, type IdEtapa } from './etapas';
 
@@ -288,5 +289,26 @@ export function CronogramaLeitura({ fluxo, mesBase, titulo }: { fluxo: number[];
         </tbody>
       </table>
     </details>
+  );
+}
+
+/** Liga um cronograma próprio (1º mês e parcelas) para um custo do terreno. */
+export function PagamentoProprio(p: { valor: number; c?: Parcelamento; mesBase: string; onChange: (v: Parcelamento | undefined) => void; rotulo?: string }) {
+  return (
+    <div className="pag-proprio">
+      <label>
+        <input type="checkbox" checked={!!p.c} onChange={(ev) => p.onChange(ev.target.checked ? { mesInicio: 1, nParcelas: 1 } : undefined)} /> pagamento próprio
+        {p.rotulo ? ` (${p.rotulo})` : ''}
+      </label>
+      {p.c && (
+        <div className="pag-proprio-campos">
+          mês <NumInput valor={p.c.mesInicio} casas={0} largura={44} onChange={(v) => p.onChange({ ...p.c!, mesInicio: Math.max(1, Math.round(v ?? 1)) })} /> em{' '}
+          <NumInput valor={p.c.nParcelas} casas={0} largura={40} onChange={(v) => p.onChange({ ...p.c!, nParcelas: Math.max(1, Math.round(v ?? 1)) })} />×{' '}
+          <span className="cinza">
+            {moeda(p.valor / Math.max(1, p.c.nParcelas))} a partir de {rotuloMesLongo(p.mesBase, p.c.mesInicio)}
+          </span>
+        </div>
+      )}
+    </div>
   );
 }
