@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Resultado } from '../../src/motor/calcular';
 import { valorPermutaFinanceira } from '../../src/motor/produto';
-import type { Estudo, Permuta, Terreno } from '../../src/motor/tipos';
+import type { Estudo, Parcelamento, Permuta, Terreno } from '../../src/motor/tipos';
 import { decimal, inteiro, moeda, pct } from '../formato';
 import { NumInput } from '../ui';
 import { novoId } from '../entrada/comum';
@@ -45,7 +45,7 @@ function numeros(t: Terreno, r: Resultado | null) {
   const res = r?.terreno.itens.find((x) => x.id === t.id);
   const fisica = r?.mix.permutaPorTerreno[t.id] ?? 0;
   const financeira = r ? valorPermutaFinanceira(t, r.mix) : 0;
-  const encargos = res ? res.itbiRegistro + res.outorga + res.comissaoTerreno + res.comissaoPermuta : 0;
+  const encargos = res ? res.itbiRegistro + res.outorga + res.comissaoTerreno + res.comissaoPermuta + (res.encargos ?? 0) : 0;
   const dinheiro = res?.dinheiro ?? 0;
   return { res, fisica, financeira, encargos, dinheiro, total: dinheiro + fisica + financeira + encargos };
 }
@@ -223,8 +223,22 @@ function CartaoTerreno(p: {
   const perm = t.permuta;
   const data = (m: number) => `mês ${m} · ${rotuloMesLongo(e.mesBase, m)}`;
   const custoCaixa = res?.custoCaixa ?? 0;
-  const entrada = Math.min(t.pagamento.valorEntrada ?? custoCaixa, custoCaixa);
-  const saldo = custoCaixa - entrada;
+  const cr = t.cronogramas ?? {};
+  const foraDoPrincipal =
+    (res?.encargos ?? 0) +
+    (cr.itbi ? res?.itbiRegistro ?? 0 : 0) +
+    (cr.outorga ? t.outorga : 0) +
+    (cr.comissao ? (res?.comissaoTerreno ?? 0) + (res?.comissaoPermuta ?? 0) : 0);
+  const principal = custoCaixa - foraDoPrincipal;
+  const entrada = Math.min(t.pagamento.valorEntrada ?? principal, principal);
+  const saldo = principal - entrada;
+  const setCron = (k: 'itbi' | 'outorga' | 'comissao', v: Parcelamento | undefined) =>
+    mudar((x) => {
+      const c = { ...(x.cronogramas ?? {}) };
+      if (v) c[k] = v;
+      else delete c[k];
+      x.cronogramas = Object.keys(c).length ? c : undefined;
+    });
   const [todasTip, setTodasTip] = useState(false);
   const qtdPermutada = (id: string) => (perm.tipo === 'FISICA_UNIDADES' ? perm.unidades.find((u) => u.tipologiaId === id)?.quantidade ?? 0 : 0);
   const tipVisiveis = todasTip ? e.mix : e.mix.filter((tp) => qtdPermutada(tp.id) > 0);
@@ -420,12 +434,21 @@ function CartaoTerreno(p: {
           </CampoV2>
           <CampoV2 rotulo="ITBI + registro e escritura" dica="% do venal" calculado={`= ${moeda(res?.itbiRegistro ?? 0)}`}>
             <NumInput valor={t.aliquotaItbiRegistro} escala={100} onChange={(v) => mudar((x) => void (x.aliquotaItbiRegistro = v ?? 0))} />
+            <PagamentoProprio valor={res?.itbiRegistro ?? 0} c={cr.itbi} mesBase={e.mesBase} onChange={(v) => setCron('itbi', v)} />
           </CampoV2>
           <CampoV2 rotulo="Outorga onerosa" dica="R$" ajuda="Contrapartida paga ao município para construir acima do coeficiente básico, quando houver.">
             <NumInput valor={t.outorga} agrupar onChange={(v) => mudar((x) => void (x.outorga = v ?? 0))} />
+            <PagamentoProprio valor={t.outorga} c={cr.outorga} mesBase={e.mesBase} onChange={(v) => setCron('outorga', v)} />
           </CampoV2>
           <CampoV2 rotulo="Comissão sobre o terreno" dica="% do valor comercial" calculado={`= ${moeda(res?.comissaoTerreno ?? 0)}`}>
             <NumInput valor={t.comissaoTerrenoPct} escala={100} onChange={(v) => mudar((x) => void (x.comissaoTerrenoPct = v ?? 0))} />
+            <PagamentoProprio
+              rotulo="comissões"
+              valor={(res?.comissaoTerreno ?? 0) + (res?.comissaoPermuta ?? 0)}
+              c={cr.comissao}
+              mesBase={e.mesBase}
+              onChange={(v) => setCron('comissao', v)}
+            />
           </CampoV2>
           {t.aquisicao !== 'COMPRA' && (
             <CampoV2 rotulo="Comissão sobre a permuta" dica="% do valor permutado" calculado={`= ${moeda(res?.comissaoPermuta ?? 0)}`}>
@@ -436,16 +459,71 @@ function CartaoTerreno(p: {
       </div>
 
       <div className="subbloco">
+        <h4>Outros encargos do terreno</h4>
+        <p className="nota">IPTU, taxas, certidões, demolição e outros gastos ligados ao terreno, cada um com seu cronograma.</p>
+        {(t.encargos ?? []).length > 0 && (
+          <table className="tabela-v2 compacta" style={{ maxWidth: 860 }}>
+            <thead>
+              <tr>
+                <th>Encargo</th>
+                <th className="dir">Valor total (R$)</th>
+                <th className="dir">1º mês</th>
+                <th className="dir">Parcelas</th>
+                <th>Período</th>
+                <th className="dir">Por parcela</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {(t.encargos ?? []).map((x, k) => (
+                <tr key={k}>
+                  <td>
+                    <input value={x.nome} onChange={(ev) => mudar((z) => void (z.encargos![k].nome = ev.target.value))} />
+                  </td>
+                  <td className="dir">
+                    <NumInput valor={x.valor} agrupar largura={110} onChange={(v) => mudar((z) => void (z.encargos![k].valor = v ?? 0))} />
+                  </td>
+                  <td className="dir">
+                    <NumInput valor={x.mesInicio} casas={0} largura={52} onChange={(v) => mudar((z) => void (z.encargos![k].mesInicio = Math.max(1, Math.round(v ?? 1))))} />
+                  </td>
+                  <td className="dir">
+                    <NumInput valor={x.nParcelas} casas={0} largura={52} onChange={(v) => mudar((z) => void (z.encargos![k].nParcelas = Math.max(1, Math.round(v ?? 1))))} />
+                  </td>
+                  <td className="cinza">
+                    {rotuloMesLongo(e.mesBase, x.mesInicio)}
+                    {x.nParcelas > 1 ? ` a ${rotuloMesLongo(e.mesBase, x.mesInicio + x.nParcelas - 1)}` : ''}
+                  </td>
+                  <td className="dir cinza">{moeda(x.valor / Math.max(1, x.nParcelas))}</td>
+                  <td>
+                    <button className="x" title="Remover" onClick={() => mudar((z) => void z.encargos!.splice(k, 1))}>
+                      ×
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        <button
+          className="botao leve"
+          onClick={() => mudar((z) => void (z.encargos ??= []).push({ nome: 'IPTU', valor: 0, mesInicio: 1, nParcelas: 12 }))}
+        >
+          + encargo
+        </button>
+      </div>
+
+      <div className="subbloco">
         <h4>Pagamento em caixa</h4>
         <p className="nota">
-          Entram aqui a parte em dinheiro e os custos de aquisição: <b>{moeda(custoCaixa)}</b>. A permuta financeira é paga junto com as vendas e não entra neste
-          cronograma.
+          Este pagamento leva a parte em dinheiro e os custos de aquisição sem cronograma próprio: <b>{moeda(principal)}</b>
+          {foraDoPrincipal > 0 && <> (mais {moeda(foraDoPrincipal)} em cronogramas próprios, total {moeda(custoCaixa)})</>}. A permuta financeira é paga junto
+          com as vendas e não entra aqui.
         </p>
         <GradeCampos colunas={4}>
           <CampoV2 rotulo="Mês da entrada" calculado={data(t.pagamento.mesEntrada)}>
             <NumInput valor={t.pagamento.mesEntrada} casas={0} onChange={(v) => mudar((x) => void (x.pagamento.mesEntrada = Math.max(1, Math.round(v ?? 1))))} />
           </CampoV2>
-          <CampoV2 rotulo="Valor da entrada" dica="R$" ajuda="Em branco, todo o valor é pago na entrada." calculado={custoCaixa ? `${pct(entrada / custoCaixa, 1)} do total` : ''}>
+          <CampoV2 rotulo="Valor da entrada" dica="R$" ajuda="Em branco, todo o valor é pago na entrada." calculado={principal ? `${pct(entrada / principal, 1)} deste pagamento` : ''}>
             <NumInput
               valor={t.pagamento.valorEntrada}
               agrupar
@@ -470,5 +548,26 @@ function CartaoTerreno(p: {
         {res && <CronogramaLeitura fluxo={res.fluxo} mesBase={e.mesBase} titulo="Cronograma deste terreno" />}
       </div>
     </Bloco>
+  );
+}
+
+/** Liga um cronograma próprio (1º mês e parcelas) para um custo do terreno. */
+function PagamentoProprio(p: { valor: number; c?: Parcelamento; mesBase: string; onChange: (v: Parcelamento | undefined) => void; rotulo?: string }) {
+  return (
+    <div className="pag-proprio">
+      <label>
+        <input type="checkbox" checked={!!p.c} onChange={(ev) => p.onChange(ev.target.checked ? { mesInicio: 1, nParcelas: 1 } : undefined)} /> pagamento próprio
+        {p.rotulo ? ` (${p.rotulo})` : ''}
+      </label>
+      {p.c && (
+        <div className="pag-proprio-campos">
+          mês <NumInput valor={p.c.mesInicio} casas={0} largura={44} onChange={(v) => p.onChange({ ...p.c!, mesInicio: Math.max(1, Math.round(v ?? 1)) })} /> em{' '}
+          <NumInput valor={p.c.nParcelas} casas={0} largura={40} onChange={(v) => p.onChange({ ...p.c!, nParcelas: Math.max(1, Math.round(v ?? 1)) })} />×{' '}
+          <span className="cinza">
+            {moeda(p.valor / Math.max(1, p.c.nParcelas))} a partir de {rotuloMesLongo(p.mesBase, p.c.mesInicio)}
+          </span>
+        </div>
+      )}
+    </div>
   );
 }
