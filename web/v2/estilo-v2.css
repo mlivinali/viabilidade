@@ -454,3 +454,4 @@ details.ferramentas[open] > summary { margin-bottom: 14px; }
 .matriz-v2 td.base { outline: 2px solid #1F2749; outline-offset: -2px; font-weight: 600; }
 .tabela-v2 tr.separa td { border-top: 2px solid #1F2749; }
 .premissas-sim { display: flex; flex-wrap: wrap; gap: 6px 24px; padding-left: 18px; font-size: 13px; color: #4a5068; }
+.veredito-criterios { font-size: 13px; color: #4a5068; margin: 8px 0 0; }

@@ -131,7 +131,15 @@ export function VisaoGeral({ r, e, ir }: { r: Resultado; e: Estudo; ir: (id: IdE
       <section className={`veredito ${imp.length ? 'pendente' : viavel ? 'viavel' : 'inviavel'}`}>
         <div className="veredito-selo">
           <small>Conclusão do estudo</small>
-          <b>{imp.length ? 'Ainda não conclusivo' : viavel ? 'Viável' : 'Não viável'}</b>
+          <b>
+            {imp.length
+              ? 'Ainda não conclusivo'
+              : r.conclusao.classificacao === 'VIAVEL'
+                ? 'Viável'
+                : r.conclusao.classificacao === 'VIAVEL_COM_PENDENCIAS'
+                  ? 'Viável, com critérios a definir'
+                  : 'Não viável'}
+          </b>
           {imp.length > 0 && (
             <span>
               {imp.length} pendência{imp.length > 1 ? 's' : ''} a resolver · pelos números atuais, {pelosNumeros ? 'viável' : 'não viável'}
@@ -148,6 +156,22 @@ export function VisaoGeral({ r, e, ir }: { r: Resultado; e: Estudo; ir: (id: IdE
                 <li key={m}>{m}</li>
               ))}
             </ul>
+          )}
+          {r.conclusao.criteriosPendentes.length > 0 && (
+            <p className="veredito-criterios">
+              Critérios ainda não definidos: {r.conclusao.criteriosPendentes.map((c) => c.replace(/\.$/, '').toLowerCase()).join('; ')}.{' '}
+              <button className="link-v2" onClick={() => ir('datas')}>
+                definir em Datas e critérios →
+              </button>
+            </p>
+          )}
+          {r.indexacao.ativa && (
+            <p className="veredito-criterios">
+              Correção monetária ligada: receita extra de {moeda(r.indexacao.receitaExtra)}, efeito líquido no lucro de {moeda(r.indexacao.efeitoLiquido)}.{' '}
+              <button className="link-v2" onClick={() => ir('datas')}>
+                ver a correção →
+              </button>
+            </p>
           )}
         </div>
       </section>
@@ -203,6 +227,29 @@ export function VisaoGeral({ r, e, ir }: { r: Resultado; e: Estudo; ir: (id: IdE
           <Numero rotulo="Ticket médio" valor={moeda(r.mix.unidades ? r.mix.vgvBruto / r.mix.unidades : 0)} nota="VGV bruto ÷ unidades" />
           <Numero rotulo="Preço médio" valor={`${moeda(r.mix.precoMedioM2)}/m²`} nota={`${r.mix.areaPrivativa.toLocaleString('pt-BR', { maximumFractionDigits: 0 })} m² privativos`} />
           <Numero rotulo="Custo da obra" valor={`${moeda(r.obra.custoM2Privativo)}/m²`} nota="por m² privativo" ajuda="Custo total da obra dividido pela área privativa (a área que se vende)." />
+          <Numero
+            rotulo="Lucro ÷ exposição"
+            valor={i.retornoSobreExposicao === null ? '—' : pct(i.retornoSobreExposicao, 1)}
+            nota="quanto o lucro paga o caixa exigido"
+            ajuda="Lucro dividido pela exposição máxima. Mostra quanto o negócio devolve para cada real que a incorporadora precisa ter disponível no pior mês."
+          />
+          <Numero
+            rotulo="Payback simples"
+            valor={i.paybackSimples === null ? 'não ocorre' : rotuloMes(e.mesBase, i.paybackSimples)}
+            nota={i.paybackSimples === null ? '' : `mês ${i.paybackSimples} · primeira vez positivo`}
+            ajuda="Primeiro mês em que o caixa acumulado fica positivo, mesmo que volte a ficar negativo depois. O payback definitivo, acima, é o que não volta mais."
+          />
+          <Numero
+            rotulo="Custo do capital"
+            valor={moeda(d.jurosProducao + d.custosEmbutidos + d.jurosInvestidor)}
+            nota="juros e custos do banco e dos investidores"
+          />
+          <Numero
+            rotulo="Correção monetária"
+            valor={r.indexacao.ativa ? moeda(r.indexacao.efeitoLiquido) : 'desligada'}
+            nota={r.indexacao.ativa ? `receita extra ${moeda(r.indexacao.receitaExtra)}` : 'ligar em Datas e critérios'}
+            ajuda="Efeito líquido da correção por índice (ex.: INCC) sobre o lucro: receita corrigida menos obra e despesas corrigidas."
+          />
         </div>
       </Bloco>
 
