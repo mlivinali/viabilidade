@@ -410,3 +410,7 @@ details.ferramentas[open] > summary { margin-bottom: 14px; }
 .extras-v2 { display: grid; gap: 12px; padding: 4px 0; }
 .personalizada { border-bottom: 1px dashed #e1e4ee; padding-bottom: 10px; margin-bottom: 10px; }
 .linhas-v2 tr.editor .editor-linha, .linhas-v2 tr.editor .editor-cab, .linhas-v2 tr.editor .salvar-catalogo { position: sticky; left: 16px; width: min(1060px, calc(100vw - 420px)); }
+.quadro-cab { display: flex; justify-content: space-between; align-items: center; }
+.quadro.investidor { margin-bottom: 12px; }
+.grafico-linhas { margin-top: 12px; }
+.grafico-linhas svg { width: 100%; height: auto; display: block; }

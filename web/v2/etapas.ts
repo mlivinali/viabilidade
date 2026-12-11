@@ -87,6 +87,7 @@ export const ETAPAS: Etapa[] = [
     titulo: 'Financiamento e investidores',
     pergunta: 'De onde vem o dinheiro que falta no pior momento do caixa.',
     produz: (r) => moeda(r.dre.jurosProducao + r.dre.custosEmbutidos + r.dre.jurosInvestidor),
+    nova: true,
   },
   {
     id: 'fluxo',
