@@ -6,6 +6,8 @@ import { importarEveV3 } from '../src/importar/eveV3';
 import { api, ErroHttp, NaoAutenticado, type ItemLista, type Versao } from './api';
 import modelo from './modelo-estudo.json';
 import { IndicadoresEtapa } from './v2/IndicadoresEtapa';
+import { ComparacaoVersoes } from './v2/ComparacaoVersoes';
+import { compararEstudos, type LinhaComparacao } from '../src/motor/comparar';
 import { Botao } from './ui';
 import { ETAPAS, ROTULO_SITUACAO, situacaoDaEtapa, type IdEtapa } from './v2/etapas';
 import { NavEtapas, Regua } from './v2/moldura';
@@ -100,6 +102,8 @@ export function App() {
   };
   const [msg, setMsg] = useState<{ tipo: 'ok' | 'erro'; texto: string } | null>(null);
   const [versoes, setVersoes] = useState<Versao[] | null>(null);
+  const [marcadas, setMarcadas] = useState<number[]>([]);
+  const [comparacao, setComparacao] = useState<LinhaComparacao[] | null>(null);
 
   const tratar = useCallback((e: unknown) => {
     if (e instanceof NaoAutenticado) setAutenticado(false);
@@ -350,6 +354,21 @@ export function App() {
     }
   };
 
+  const comparar = async () => {
+    if (!aberto?.id || !versoes) return;
+    try {
+      const itens: { nome: string; estudo: unknown }[] = [{ nome: 'Atual', estudo: aberto.estudo }];
+      for (const n of [...marcadas].sort((a, b) => b - a)) {
+        const v = versoes.find((x) => x.versao === n);
+        const x = await api.versao(aberto.id, n);
+        itens.push({ nome: v?.rotulo ? v.rotulo : `nº ${n}`, estudo: migrar(x.dados) });
+      }
+      setComparacao(compararEstudos(itens));
+    } catch (e) {
+      tratar(e);
+    }
+  };
+
   const restaurar = async (v: Versao) => {
     if (!aberto?.id) return;
     const ok = await confirmar(`Voltar o estudo para a versão ${v.rotulo ? `"${v.rotulo}"` : v.versao}?`, {
@@ -401,6 +420,9 @@ export function App() {
               </button>
               <button className="barra-botao" onClick={refazer} disabled={!pilhaRefazer.current.length} title="Refazer (Ctrl+Y)">
                 ↷ Refazer
+              </button>
+              <button className="barra-botao" onClick={() => window.print()} title="Imprime ou salva em PDF (A4) a página aberta">
+                Imprimir
               </button>
               <button className="barra-botao" onClick={marcarVersao} title="Guarda um retrato do estudo com nome">
                 Marcar versão
@@ -506,6 +528,18 @@ export function App() {
               <tbody>
                 {versoes.map((v) => (
                   <tr key={v.versao} className={v.rotulo ? 'marcada' : ''}>
+                    <td>
+                      {v.versao !== aberto.versao && (
+                        <input
+                          type="checkbox"
+                          title="comparar com o atual"
+                          checked={marcadas.includes(v.versao)}
+                          onChange={(ev) =>
+                            setMarcadas((m) => (ev.target.checked ? [...m, v.versao].slice(-4) : m.filter((x) => x !== v.versao)))
+                          }
+                        />
+                      )}
+                    </td>
                     <td>{new Date(v.criadoEm).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</td>
                     <td>{v.rotulo ? <b>{v.rotulo}</b> : <span className="cinza">automático</span>}</td>
                     <td className="cinza">nº {v.versao}</td>
@@ -522,9 +556,22 @@ export function App() {
                 ))}
               </tbody>
             </table>
-            <Botao tipo="leve" onClick={() => setVersoes(null)}>
-              fechar
-            </Botao>
+            <div className="linha-campos" style={{ gap: 8, marginTop: 8 }}>
+              <Botao tipo="leve" onClick={() => void comparar()} disabled={!marcadas.length}>
+                comparar {marcadas.length ? `${marcadas.length} ${marcadas.length > 1 ? 'versões' : 'versão'}` : 'versões marcadas'} com o atual
+              </Botao>
+              <Botao
+                tipo="leve"
+                onClick={() => {
+                  setVersoes(null);
+                  setComparacao(null);
+                  setMarcadas([]);
+                }}
+              >
+                fechar
+              </Botao>
+            </div>
+            {comparacao && <ComparacaoVersoes linhas={comparacao} mesBase={aberto.estudo.mesBase} />}
           </div>
         )}
         {!aberto || !e ? (
@@ -533,6 +580,16 @@ export function App() {
           </div>
         ) : (
           <div className="folha">
+            <div className="so-impressao cabecalho-impressao">
+              <div>
+                <b>NEOCUB</b> Desenvolvimento Imobiliário
+              </div>
+              <div>
+                Estudo de viabilidade · <b>{e.nome}</b>
+                {e.local ? ` · ${e.local}` : ''} · impresso em {new Date().toLocaleDateString('pt-BR')}
+                {aberto.id ? ` · versão nº ${aberto.versao}` : ''}
+              </div>
+            </div>
             {calculo.erro && <div className="aviso erro">O estudo não pôde ser calculado: {calculo.erro}</div>}
             {aba === 'visao' && r && <VisaoGeral r={r} e={e} ir={ir} />}
             {aba === 'datas' && <DatasEtapa e={e} set={set} r={r} ir={ir} />}

@@ -455,3 +455,30 @@ details.ferramentas[open] > summary { margin-bottom: 14px; }
 .tabela-v2 tr.separa td { border-top: 2px solid #1F2749; }
 .premissas-sim { display: flex; flex-wrap: wrap; gap: 6px 24px; padding-left: 18px; font-size: 13px; color: #4a5068; }
 .veredito-criterios { font-size: 13px; color: #4a5068; margin: 8px 0 0; }
+.tabela-unidades tr.separa-leve td { border-top: 2px solid #d6d9e2; }
+.tabela-unidades .cinza { font-size: 11px; color: #8a90a6; }
+.tabela-unidades td.neg, .indicadores-linha b.neg { color: #b4443a; }
+.comparacao-versoes .dif { font-size: 11px; color: #8a90a6; }
+.comparacao-versoes .dif.bom { color: #00866c; }
+.comparacao-versoes .dif.ruim { color: #b4443a; }
+.versoes .comparacao-versoes { margin-top: 12px; background: #fff; }
+
+/* Impressão A4 (Imprimir na barra): a página aberta, sem menus, com cabeçalho Neocub */
+.so-impressao { display: none; }
+@page { size: A4; margin: 12mm 10mm; }
+@media print {
+  html, body { background: #fff !important; }
+  .barra, .trilha, .regua, .nav-etapas, .versoes, .aviso, .lote, .barra-botao, button, .nao-imprimir { display: none !important; }
+  .app-v2, .palco, .folha { display: block !important; margin: 0 !important; padding: 0 !important; max-width: none !important; width: auto !important; overflow: visible !important; }
+  .so-impressao { display: block; }
+  .cabecalho-impressao { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 3px solid #DA795B; padding-bottom: 6px; margin-bottom: 10px; font-size: 10pt; color: #1F2749; }
+  .cabecalho-impressao b:first-child { letter-spacing: 0.08em; }
+  .numero, tr, .passo, .destino-linha, .veredito, .bloco-cab { break-inside: avoid; }
+  .app-v2, .palco, .folha, main { background: #fff !important; }
+  .bloco { box-shadow: none !important; border: 1px solid #d6d9e2 !important; }
+  details:not([open]) > :not(summary) { display: none; }
+  input, select { border: none !important; background: transparent !important; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .rolagem-x { overflow: visible !important; }
+  body { font-size: 10pt; }
+}

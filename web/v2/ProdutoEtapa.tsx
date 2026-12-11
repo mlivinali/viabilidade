@@ -7,6 +7,7 @@ import { confirmar } from './dialogo';
 import { ETAPAS, type IdEtapa } from './etapas';
 import { Bloco, CabecalhoEtapa, ComoFunciona, Conferencia, RessalvasDaEtapa } from './moldura';
 import { familia } from './VisaoGeral';
+import { TabelaUnidades } from './TabelaUnidades';
 
 type Props = { e: Estudo; set: (f: (d: Estudo) => void) => void; r: Resultado | null; ir: (id: IdEtapa) => void };
 
@@ -261,6 +262,14 @@ export function ProdutoEtapa({ e, set, r, ir }: Props) {
 
       <Bloco
         n={grupos.length > 1 ? 4 : 3}
+        titulo="Tabela de vendas unidade a unidade"
+        subtitulo="Preço de cada unidade com ajustes de posição, comparado com o custo que cabe a ela."
+      >
+        <TabelaUnidades e={e} set={set} />
+      </Bloco>
+
+      <Bloco
+        n={grupos.length > 1 ? 5 : 4}
         titulo="Conferência com as outras páginas"
         subtitulo="As unidades precisam ter destino e a área precisa bater com a da obra."
       >
