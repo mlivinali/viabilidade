@@ -3,12 +3,14 @@ import type { Resultado } from '../../src/motor/calcular';
 import type { Estudo, LinhaVenda, PlanoPagamento, Velocidade } from '../../src/motor/tipos';
 import { soma } from '../../src/motor/vetor';
 import { novoId } from '../entrada/comum';
-import { EditorLinha, planoPadrao, VendasExtras } from '../entrada/Vendas';
+import { planoPadrao } from '../entrada/Vendas';
+import { EditorLinhaV2, VendasExtrasV2 } from './EditorVendas';
 import { inteiro, moeda, pct, rotuloMes } from '../formato';
+import { NumInput } from '../ui';
 import { ETAPAS } from './etapas';
 import { familia } from './VisaoGeral';
-import { Ajuda, Bloco, CabecalhoEtapa, ComoFunciona, Conferencia, type ItemConferencia } from './moldura';
-import { confirmar } from './dialogo';
+import { Ajuda, Bloco, CabecalhoEtapa, ComoFunciona, Conferencia, RessalvasDaEtapa, type ItemConferencia } from './moldura';
+import { confirmar, pedirTexto } from './dialogo';
 
 const n = (x: number) => (Math.abs(x) < 1e-9 ? 0 : x);
 
@@ -226,6 +228,8 @@ function GraficoRitmo({ r, e }: { r: Resultado; e: Estudo }) {
 export function VendasEtapa({ e, set, r }: { e: Estudo; set: (f: (d: Estudo) => void) => void; r: Resultado | null }) {
   const [aberta, setAberta] = useState<number | null>(null);
   const [fechados, setFechados] = useState<Set<string>>(new Set());
+  const [sel, setSel] = useState<Set<number>>(new Set());
+  const [descLote, setDescLote] = useState<number | undefined>(undefined);
   const planos = e.catalogos?.planos ?? {};
   const velocidades = e.catalogos?.velocidades ?? {};
   const etapa = ETAPAS.find((x) => x.id === 'vendas')!;
@@ -269,6 +273,8 @@ export function VendasEtapa({ e, set, r }: { e: Estudo; set: (f: (d: Estudo) => 
     { rotulo: 'Recebido até a entrega', valor: pct(recebido ? recebidoAteEntrega / recebido : 0, 1), nota: `até ${rotuloMes(e.mesBase, fimObra)}; o resto é repasse e saldo` },
     { rotulo: 'Unidades sem linha de venda', valor: inteiro(semDestino), nota: semDestino ? 'viram estoque, nunca entram no caixa' : 'todas as unidades têm destino', estado: semDestino ? 'alerta' : 'ok' },
   ];
+  if (r.indexacao.ativa && r.indexacao.receitaExtra > 0.5)
+    conf.push({ rotulo: 'Correção monetária', valor: moeda(r.indexacao.receitaExtra), nota: 'receita extra já incluída no recebido' });
   if (excedentes) conf.push({ rotulo: 'Unidades vendidas a mais', valor: inteiro(excedentes), nota: 'linhas pedem mais unidades que o mix tem', estado: 'alerta' });
 
   const novaLinha = (): LinhaVenda => ({
@@ -280,9 +286,48 @@ export function VendasEtapa({ e, set, r }: { e: Estudo; set: (f: (d: Estudo) => 
     velocidade: { vendasPct: {}, distratosPct: {} },
   });
 
+  const umaPorTipologia = async () => {
+    const ok = await confirmar('Criar uma linha de venda por tipologia?', {
+      texto: `As ${e.vendas.linhas.length} linhas atuais serão substituídas por ${e.mix.length}, uma para cada tipologia, com as unidades que sobram depois da permuta e das vendas personalizadas. Todas começam com o plano e a velocidade da primeira linha atual. Dá para desfazer com Ctrl+Z.`,
+      confirmar: 'Criar linhas',
+    });
+    if (!ok) return;
+    set((d) => {
+      const modelo = d.vendas.linhas[0];
+      d.vendas.linhas = d.mix
+        .map((t): LinhaVenda => {
+          const pers = d.vendas.personalizadas.filter((x) => x.tipologiaId === t.id).reduce((a, x) => a + x.quantidade, 0);
+          const q = t.quantidade - (r.mix.unidadesPermutadas[t.id] ?? 0) - pers;
+          return {
+            id: novoId('linha'),
+            nome: t.nome,
+            unidades: q > 0 ? [{ tipologiaId: t.id, quantidade: q }] : [],
+            desconto: modelo?.desconto ?? 0,
+            plano: modelo ? structuredClone(modelo.plano) : planoPadrao(),
+            velocidade: modelo ? structuredClone(modelo.velocidade) : { vendasPct: {}, distratosPct: {} },
+          };
+        })
+        .filter((l) => l.unidades !== 'RESTANTE' && l.unidades.length > 0);
+    });
+    setSel(new Set());
+    setAberta(null);
+  };
+  const aplicarLote = (f: (l: LinhaVenda, d: Estudo) => void) =>
+    set((d) => {
+      for (const k of sel) if (d.vendas.linhas[k]) f(d.vendas.linhas[k], d);
+    });
+  const alternar = (k: number) =>
+    setSel((x) => {
+      const n = new Set(x);
+      if (n.has(k)) n.delete(k);
+      else n.add(k);
+      return n;
+    });
+
   return (
     <>
       <CabecalhoEtapa etapa={etapa} />
+      <RessalvasDaEtapa r={r} id="vendas" />
       <ComoFunciona>
         <p>
           Uma <b>linha de venda</b> reúne unidades vendidas do mesmo jeito: mesmo desconto, mesmo <b>plano de pagamento</b> (entrada, parcelas, balões e
@@ -334,21 +379,109 @@ export function VendasEtapa({ e, set, r }: { e: Estudo; set: (f: (d: Estudo) => 
         titulo="Linhas de venda"
         subtitulo="Clique numa linha para ver e editar o plano de pagamento e a velocidade."
         acoes={
-          <button
-            className="botao-v2"
-            onClick={() => {
-              set((d) => void d.vendas.linhas.push(novaLinha()));
-              setAberta(e.vendas.linhas.length);
-            }}
-          >
-            + linha de venda
-          </button>
+          <>
+            <button className="botao leve" title="Substitui as linhas atuais por uma linha para cada tipologia do produto" onClick={() => void umaPorTipologia()}>
+              uma linha por tipologia
+            </button>
+            <button
+              className="botao-v2"
+              onClick={() => {
+                set((d) => void d.vendas.linhas.push(novaLinha()));
+                setAberta(e.vendas.linhas.length);
+              }}
+            >
+              + linha de venda
+            </button>
+          </>
         }
       >
+        {sel.size > 0 && (
+          <div className="lote">
+            <b>
+              {sel.size} {sel.size === 1 ? 'linha selecionada' : 'linhas selecionadas'}:
+            </b>
+            <select
+              value=""
+              onChange={(ev) => {
+                const v = ev.target.value;
+                if (!v) return;
+                aplicarLote((l, d) => {
+                  if (v.startsWith('s:')) l.plano = v.slice(2);
+                  else l.plano = structuredClone(d.vendas.linhas[Number(v.slice(2))].plano);
+                });
+              }}
+            >
+              <option value="">usar o plano…</option>
+              {Object.keys(planos).map((k) => (
+                <option key={k} value={`s:${k}`}>
+                  salvo: {k}
+                </option>
+              ))}
+              {e.vendas.linhas.map((l, k) => (
+                <option key={l.id} value={`l:${k}`}>
+                  igual ao da linha: {l.nome}
+                </option>
+              ))}
+            </select>
+            <select
+              value=""
+              onChange={(ev) => {
+                const v = ev.target.value;
+                if (!v) return;
+                aplicarLote((l, d) => {
+                  if (v.startsWith('s:')) l.velocidade = v.slice(2);
+                  else l.velocidade = structuredClone(d.vendas.linhas[Number(v.slice(2))].velocidade);
+                });
+              }}
+            >
+              <option value="">usar a velocidade…</option>
+              {Object.keys(velocidades).map((k) => (
+                <option key={k} value={`s:${k}`}>
+                  salva: {k}
+                </option>
+              ))}
+              {e.vendas.linhas.map((l, k) => (
+                <option key={l.id} value={`l:${k}`}>
+                  igual à da linha: {l.nome}
+                </option>
+              ))}
+            </select>
+            <span>desconto</span>
+            <NumInput valor={descLote} escala={100} largura={56} vazioPermitido onChange={setDescLote} />
+            <span>%</span>
+            <button className="botao leve" disabled={descLote === undefined} onClick={() => aplicarLote((l) => void (l.desconto = descLote ?? 0))}>
+              aplicar desconto
+            </button>
+            <button
+              className="link-v2 perigo"
+              onClick={() =>
+                void confirmar(`Remover ${sel.size} linha(s) de venda?`, { confirmar: 'Remover', perigo: true, texto: 'Dá para desfazer com Ctrl+Z.' }).then((ok) => {
+                  if (!ok) return;
+                  set((d) => void (d.vendas.linhas = d.vendas.linhas.filter((_, k) => !sel.has(k))));
+                  setSel(new Set());
+                  setAberta(null);
+                })
+              }
+            >
+              remover
+            </button>
+            <button className="link-v2" onClick={() => setSel(new Set())}>
+              limpar seleção
+            </button>
+          </div>
+        )}
         <div className="rolagem-h">
           <table className="tabela-v2 linhas-v2">
             <thead>
               <tr>
+                <th className="sel">
+                  <input
+                    type="checkbox"
+                    title="Selecionar todas"
+                    checked={sel.size > 0 && sel.size === e.vendas.linhas.length}
+                    onChange={(ev) => setSel(ev.target.checked ? new Set(e.vendas.linhas.map((_, k) => k)) : new Set())}
+                  />
+                </th>
                 <th>Linha · plano de pagamento</th>
                 <th className="dir">Unid.</th>
                 <th className="dir">
@@ -387,6 +520,7 @@ export function VendasEtapa({ e, set, r }: { e: Estudo; set: (f: (d: Estudo) => 
                           })
                         }
                       >
+                        <td className="sel" />
                         <td>
                           {fechado ? '▸' : '▾'} {g} <span className="composicao-grupo">· {idxs.length} linhas</span>
                         </td>
@@ -410,6 +544,9 @@ export function VendasEtapa({ e, set, r }: { e: Estudo; set: (f: (d: Estudo) => 
                         return (
                           <Fragment key={l.id}>
                             <tr className={`clicavel ${idxs.length > 1 ? 'filha' : ''} ${aberta === i ? 'aberta' : ''}`} onClick={() => setAberta(aberta === i ? null : i)}>
+                              <td className="sel" onClick={(ev) => ev.stopPropagation()}>
+                                <input type="checkbox" checked={sel.has(i)} onChange={() => alternar(i)} />
+                              </td>
                               <td className="nome">
                                 <span className="seta">{aberta === i ? '▾' : '▸'}</span> {l.nome}
                                 <span className="plano-txt">
@@ -429,7 +566,7 @@ export function VendasEtapa({ e, set, r }: { e: Estudo; set: (f: (d: Estudo) => 
                             </tr>
                             {aberta === i && (
                               <tr className="editor">
-                                <td colSpan={temPermuta ? 9 : 8}>
+                                <td colSpan={temPermuta ? 10 : 9}>
                                   <div className="editor-cab">
                                     <b>Editar “{l.nome}”</b>
                                     <button
@@ -445,7 +582,39 @@ export function VendasEtapa({ e, set, r }: { e: Estudo; set: (f: (d: Estudo) => 
                                       remover linha
                                     </button>
                                   </div>
-                                  <EditorLinha l={l} setL={(nl) => set((d) => void (d.vendas.linhas[i] = nl))} rl={rl} e={e} planos={planos} velocidades={velocidades} />
+                                  <EditorLinhaV2 l={l} setL={(nl) => set((d) => void (d.vendas.linhas[i] = nl))} rl={rl} e={e} mesFimObra={fimObra} />
+                                  <div className="salvar-catalogo">
+                                    {typeof l.plano !== 'string' && (
+                                      <button
+                                        className="link-v2"
+                                        onClick={async () => {
+                                          const nome = await pedirTexto({ titulo: 'Salvar este plano', rotulo: 'Nome do plano', dica: 'Ex.: 30/70', confirmar: 'Salvar' });
+                                          if (nome)
+                                            set((d) => {
+                                              ((d.catalogos ??= {}).planos ??= {})[nome] = structuredClone(d.vendas.linhas[i].plano as PlanoPagamento);
+                                              d.vendas.linhas[i].plano = nome;
+                                            });
+                                        }}
+                                      >
+                                        salvar este plano para usar em outras linhas
+                                      </button>
+                                    )}
+                                    {typeof l.velocidade !== 'string' && (
+                                      <button
+                                        className="link-v2"
+                                        onClick={async () => {
+                                          const nome = await pedirTexto({ titulo: 'Salvar esta velocidade', rotulo: 'Nome da velocidade', dica: 'Ex.: lançamento em 12 meses', confirmar: 'Salvar' });
+                                          if (nome)
+                                            set((d) => {
+                                              ((d.catalogos ??= {}).velocidades ??= {})[nome] = structuredClone(d.vendas.linhas[i].velocidade as Velocidade);
+                                              d.vendas.linhas[i].velocidade = nome;
+                                            });
+                                        }}
+                                      >
+                                        salvar esta velocidade para usar em outras linhas
+                                      </button>
+                                    )}
+                                  </div>
                                 </td>
                               </tr>
                             )}
@@ -458,6 +627,7 @@ export function VendasEtapa({ e, set, r }: { e: Estudo; set: (f: (d: Estudo) => 
             </tbody>
             <tfoot>
               <tr>
+                <td />
                 <td>Total das linhas</td>
                 <td className="dir">{inteiro(unidLinhas)}</td>
                 <td></td>
@@ -469,7 +639,7 @@ export function VendasEtapa({ e, set, r }: { e: Estudo; set: (f: (d: Estudo) => 
                 <td className="dir">{pct(v.fracaoVendida, 0)}</td>
               </tr>
               <tr className="realizado">
-                <td colSpan={temPermuta ? 6 : 5}>
+                <td colSpan={temPermuta ? 7 : 6}>
                   Vendas realizadas no estudo <Ajuda>Soma do que a velocidade de cada linha efetivamente vende, já sem distratos. É a base da comissão e dos impostos sobre a venda.</Ajuda>
                 </td>
                 <td className="dir">{moeda(soma(v.vendasLiquidas))}</td>
@@ -542,10 +712,10 @@ export function VendasEtapa({ e, set, r }: { e: Estudo; set: (f: (d: Estudo) => 
 
       <details className="bloco ferramentas">
         <summary>
-          <span className="bloco-n">5</span>Planos e velocidades salvos, vendas especiais e distrato
+          <span className="bloco-n">5</span>Planos e velocidades salvos, vendas personalizadas, distratos e inadimplência
           <small>catálogos reutilizáveis e casos fora das linhas</small>
         </summary>
-        <VendasExtras e={e} set={set} r={r} />
+        <VendasExtrasV2 e={e} set={set} mesFimObra={fimObra} planoEmPalavras={planoEmPalavras} />
       </details>
 
       <Conferencia itens={conf} />

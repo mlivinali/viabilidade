@@ -18,6 +18,8 @@ export function TabelaMeses(p: {
   base?: number;
   /** Rótulo da coluna de valor. */
   rotulo?: string;
+  /** Percentual que não precisa somar 100% (ex.: distratos, balões). */
+  semMeta?: boolean;
 }) {
   const linhas = Object.entries(p.valor)
     .map(([m, v]) => [Number(m), v] as [number, number])
@@ -35,7 +37,7 @@ export function TabelaMeses(p: {
   };
   const soma = linhas.reduce((a, [, v]) => a + v, 0);
   const falta = p.percentual ? 1 - soma : 0;
-  const fechado = !p.percentual || Math.abs(falta) < 1e-6;
+  const fechado = !p.percentual || !!p.semMeta || Math.abs(falta) < 1e-4;
   const fmt = (v: number) =>
     p.percentual ? `${(v * 100).toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%` : moeda(v);
   const proximoMes = (linhas.at(-1)?.[0] ?? 0) + 1;
@@ -132,7 +134,7 @@ export function TabelaMeses(p: {
                   )}
                 </>
               )}
-              {p.percentual && fechado && linhas.length > 0 && 'fecha 100%'}
+              {p.percentual && !p.semMeta && fechado && linhas.length > 0 && 'fecha 100%'}
             </td>
           </tr>
         </tfoot>
