@@ -29,19 +29,19 @@ export function calcularDespesas(e: Estudo, mix: ResultadoMix, vendas: Resultado
     v.forEach((x, i) => (comissao[i] += x));
     origem[nome] = (origem[nome] ?? 0) + soma(v);
   };
-  if (d.comissaoPct) somarEm('Comissão geral (sobre recebimento)', vendas.receita.map((r) => r * d.comissaoPct));
+  if (d.comissaoPct) somarEm('Comissão geral (sobre recebimento)', vendas.receitaBase.map((r) => r * d.comissaoPct));
   for (const l of vendas.linhas) {
     const c = l.plano.comissao;
     if (!c || !c.pct) continue;
-    const v = c.forma === 'VENDA' ? l.vendasLiquidas.map((x) => x * c.pct) : l.receita.map((x) => x * c.pct);
+    const v = c.forma === 'VENDA' ? l.vendasComissionaveis.map((x) => x * c.pct) : l.receitaBase.map((x) => x * c.pct);
     somarEm(`Comissão do plano (${l.nome})`, v);
   }
   // vendas de cada mês para as extras: linhas (líquidas de distrato) + personalizadas no recebimento
-  const vendasMes = vendas.vendasLiquidas.map((x, i) => x + vendas.personalizadas[i]);
+  const vendasMes = vendas.vendasComissionaveis.map((x, i) => x + vendas.personalizadas[i]);
   for (const x of d.comissoesExtras ?? []) {
     const v = zeros(H);
     if (x.forma === 'VSO') vendasMes.forEach((s, i) => (v[i] = s * x.pct));
-    else if (x.forma === 'PARCIAL') vendas.receita.forEach((r, i) => (v[i] = r * x.pct));
+    else if (x.forma === 'PARCIAL') vendas.receitaBase.forEach((r, i) => (v[i] = r * x.pct));
     else if (x.forma === 'INTEGRAL') vendasMes.forEach((s, i) => lancar(v, i + 1 + x.deslocamentoMeses, s * x.pct));
     else if (x.forma === 'LIVRE') deMapa(x.lancamentos, H).forEach((r, i) => (v[i] = r));
     somarEm(x.nome, v);

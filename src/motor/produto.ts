@@ -1,4 +1,5 @@
 import type { Estudo, Terreno } from './tipos';
+import { taxaMensal } from './indicadores';
 import { deMapa, lancar, zeros, type Vetor } from './vetor';
 
 // ---------------------------------------------------------------- mix e VGV
@@ -93,6 +94,8 @@ export interface ResultadoTerrenoItem {
   outorga: number;
   comissaoTerreno: number;
   comissaoPermuta: number;
+  /** Encargos adicionais com cronograma próprio (IPTU, registro, taxas). */
+  encargos: number;
   dinheiro: number;
   /** Custo pago no cronograma do terreno (não inclui permuta física nem financeira). */
   custoCaixa: number;
@@ -125,18 +128,31 @@ export function calcularTerrenos(e: Estudo, mix: ResultadoMix, horizonte: number
     const comissaoPermuta = t.aquisicao === 'COMPRA' ? 0 : valorPermutado * t.comissaoPermutaPct;
     const dinheiro =
       t.aquisicao === 'COMPRA' ? valorComercial : t.aquisicao === 'MISTA' ? t.valorDinheiroMista : 0;
-    const custoCaixa = dinheiro + itbiRegistro + t.outorga + comissaoTerreno + comissaoPermuta;
+    const encargos = (t.encargos ?? []).reduce((a, x) => a + x.valor, 0);
+    const custoCaixa = dinheiro + itbiRegistro + t.outorga + comissaoTerreno + comissaoPermuta + encargos;
 
     const fluxo = zeros(horizonte);
+    // Itens com cronograma próprio saem do pagamento principal.
+    const parcelar = (valor: number, c: { mesInicio: number; nParcelas: number }) => {
+      const n = Math.max(1, Math.round(c.nParcelas));
+      for (let i = 0; i < n; i++) lancar(fluxo, c.mesInicio + i, valor / n);
+    };
+    let foraDoPrincipal = encargos;
+    for (const x of t.encargos ?? []) parcelar(x.valor, x);
+    const cr = t.cronogramas ?? {};
+    if (cr.itbi) (parcelar(itbiRegistro, cr.itbi), (foraDoPrincipal += itbiRegistro));
+    if (cr.outorga) (parcelar(t.outorga, cr.outorga), (foraDoPrincipal += t.outorga));
+    if (cr.comissao) (parcelar(comissaoTerreno + comissaoPermuta, cr.comissao), (foraDoPrincipal += comissaoTerreno + comissaoPermuta));
+    const principal = custoCaixa - foraDoPrincipal;
     const p = t.pagamento;
-    const entrada = Math.min(p.valorEntrada ?? custoCaixa, custoCaixa);
-    const saldo = custoCaixa - entrada;
+    const entrada = Math.min(p.valorEntrada ?? principal, principal);
+    const saldo = principal - entrada;
     lancar(fluxo, p.mesEntrada, entrada);
     if (saldo > 0) {
       if (p.nParcelas < 1) throw new Error(`Terreno ${t.nome}: saldo a parcelar sem número de parcelas.`);
       for (let i = 0; i < p.nParcelas; i++) lancar(fluxo, p.mesPrimeiraParcela + i, saldo / p.nParcelas);
     }
-    return { id: t.id, nome: t.nome, valorComercial, itbiRegistro, outorga: t.outorga, comissaoTerreno, comissaoPermuta, dinheiro, custoCaixa, fluxo };
+    return { id: t.id, nome: t.nome, valorComercial, itbiRegistro, outorga: t.outorga, comissaoTerreno, comissaoPermuta, encargos, dinheiro, custoCaixa, fluxo };
   });
   const fluxo = zeros(horizonte);
   for (const i of itens) i.fluxo.forEach((x, k) => (fluxo[k] += x));
@@ -157,7 +173,13 @@ export interface ResultadoObra {
   projetos: number;
   infra: number;
   verbas: number;
+  contingencia: number;
+  /** Custo total em moeda da data base (sem correção monetária). */
   custoTotal: number;
+  /** Correção monetária da obra por mês (já incluída em `fluxo`). */
+  correcao: Vetor;
+  /** Correção monetária da manutenção (já incluída em `manutencao`). */
+  correcaoManutencao: number;
   custoM2Equivalente: number;
   custoM2Privativo: number;
   custoM2PrivativoComAdm: number;
@@ -197,25 +219,49 @@ export function calcularObra(e: Estudo, horizonte: number): ResultadoObra {
   const projetos = o.projetosM2AreaTotal * areaTotal;
   const infra = o.infraM2Terreno * e.terrenos.reduce((a, t) => a + t.area, 0);
   const verbas = o.verbas.reduce((a, v) => a + v.valor, 0);
-  const custoTotal = custoBase + projetos + infra + verbas;
+  const contingencia = (o.contingenciaPct ?? 0) * (custoBase + projetos + infra + verbas);
+  const custoTotal = custoBase + projetos + infra + verbas + contingencia;
   const mesFim = o.mesInicio + o.prazoMeses - 1;
 
   const distribuicao = zeros(horizonte);
   pesosObra(o.prazoMeses, o.distribuicao).forEach((p, i) => lancar(distribuicao, o.mesInicio + i, p));
-  // Verbas com pagamento próprio ficam fora da curva; o resto segue a distribuição da obra.
+  // Itens com pagamento próprio ficam fora da curva; o resto segue a distribuição da obra.
   const foraCurva = zeros(horizonte);
-  for (const v of o.verbas) {
-    if (!v.pagamento) continue;
-    const n = Math.max(1, Math.round(v.pagamento.nParcelas));
-    for (let j = 0; j < n; j++) lancar(foraCurva, v.pagamento.mesInicio + j, v.valor / n);
-  }
-  const verbasForaCurva = o.verbas.filter((v) => v.pagamento).reduce((a, v) => a + v.valor, 0);
-  const valorCurva = custoTotal - verbasForaCurva;
+  let valorForaCurva = 0;
+  const parcelar = (valor: number, c: { mesInicio: number; nParcelas: number }) => {
+    const n = Math.max(1, Math.round(c.nParcelas));
+    for (let j = 0; j < n; j++) lancar(foraCurva, c.mesInicio + j, valor / n);
+    valorForaCurva += valor;
+  };
+  for (const v of o.verbas) if (v.pagamento) parcelar(v.valor, v.pagamento);
+  if (o.projetosPagamento) parcelar(projetos, o.projetosPagamento);
+  if (o.infraPagamento) parcelar(infra, o.infraPagamento);
+  const valorCurva = custoTotal - valorForaCurva;
   const fluxoCurva = distribuicao.map((p) => p * valorCurva);
-  const fluxo = fluxoCurva.map((x, i) => x + foraCurva[i]);
+  const fluxoBase = fluxoCurva.map((x, i) => x + foraCurva[i]);
+
+  // Correção monetária da obra: cada desembolso é corrigido desde o mês de início da indexação.
+  const ix = e.indexacao;
+  let g = (_mes: number) => 1;
+  if (ix?.ativa && ix.obra?.ativa) {
+    const ind = ix.indices[ix.obra.indice];
+    if (!ind) throw new Error(`Indexação: índice "${ix.obra.indice}" não existe.`);
+    const am = taxaMensal(ind.taxaAa);
+    const m0 = Math.max(1, Math.round(ix.obra.mesInicio ?? 1));
+    g = (mes) => (1 + am) ** Math.max(0, mes - m0);
+  }
+  const correcao = fluxoBase.map((x, i) => x * (g(i + 1) - 1));
+  const fluxo = fluxoBase.map((x, i) => x + correcao[i]);
   const taxaAdm = o.taxaAdmManual ? deMapa(o.taxaAdmManual, horizonte) : fluxo.map((x) => x * o.taxaAdmPctObra);
   const manutencao = zeros(horizonte);
-  lancar(manutencao, o.manutencaoMes ?? mesFim + o.manutencaoMesesAposFim, o.manutencaoPctObra * custoTotal);
+  const nManut = Math.max(1, Math.round(o.manutencaoParcelas ?? 1));
+  const mesManut = o.manutencaoMes ?? mesFim + o.manutencaoMesesAposFim;
+  let correcaoManutencao = 0;
+  for (let j = 0; j < nManut; j++) {
+    const parcela = (o.manutencaoPctObra * custoTotal) / nManut;
+    lancar(manutencao, mesManut + j, parcela * g(mesManut + j));
+    correcaoManutencao += parcela * (g(mesManut + j) - 1);
+  }
 
   return {
     areaTotal,
@@ -224,7 +270,10 @@ export function calcularObra(e: Estudo, horizonte: number): ResultadoObra {
     projetos,
     infra,
     verbas,
+    contingencia,
     custoTotal,
+    correcao,
+    correcaoManutencao,
     custoM2Equivalente: areaEquivalente > 0 ? custoTotal / areaEquivalente : 0,
     custoM2Privativo: o.areaPrivativa > 0 ? custoTotal / o.areaPrivativa : 0,
     custoM2PrivativoComAdm: o.areaPrivativa > 0 ? (custoTotal * (1 + o.taxaAdmPctObra)) / o.areaPrivativa : 0,

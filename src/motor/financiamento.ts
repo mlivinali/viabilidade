@@ -28,6 +28,8 @@ interface Entradas {
   vendasAcumuladas: Vetor;
   mesInicioObra: number;
   mesQuitacao: number;
+  /** Repasses recebidos por mês (para a amortização pelos repasses). */
+  repasse?: Vetor;
 }
 
 export function calcularFinanciamento(f: FinanciamentoProducao | undefined, x: Entradas, H: number): ResultadoFinanciamento {
@@ -89,6 +91,10 @@ export function calcularFinanciamento(f: FinanciamentoProducao | undefined, x: E
       if (m === x.mesQuitacao) {
         amort = saldo;
         saldo = 0;
+      } else if (f.amortizacaoRepassePct && m < x.mesQuitacao && saldo > 0) {
+        // Cada repasse recebido amortiza o saldo antes da quitação final.
+        amort = Math.min(saldo, (x.repasse?.[m - 1] ?? 0) * f.amortizacaoRepassePct);
+        saldo -= amort;
       }
       r.juros[m - 1] = -juros;
       r.liberado[m - 1] = lib;
