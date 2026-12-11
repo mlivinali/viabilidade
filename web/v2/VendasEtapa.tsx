@@ -8,6 +8,7 @@ import { inteiro, moeda, pct, rotuloMes } from '../formato';
 import { ETAPAS } from './etapas';
 import { familia } from './VisaoGeral';
 import { Ajuda, Bloco, CabecalhoEtapa, ComoFunciona, Conferencia, type ItemConferencia } from './moldura';
+import { confirmar } from './dialogo';
 
 const n = (x: number) => (Math.abs(x) < 1e-9 ? 0 : x);
 
@@ -434,10 +435,11 @@ export function VendasEtapa({ e, set, r }: { e: Estudo; set: (f: (d: Estudo) => 
                                     <button
                                       className="link-v2 perigo"
                                       onClick={() => {
-                                        if (confirm(`Remover a linha "${l.nome}"?`)) {
+                                        void confirmar(`Remover a linha "${l.nome}"?`, { confirmar: 'Remover', perigo: true, texto: 'Dá para desfazer com Ctrl+Z.' }).then((ok) => {
+                                          if (!ok) return;
                                           set((d) => void d.vendas.linhas.splice(i, 1));
                                           setAberta(null);
-                                        }
+                                        });
                                       }}
                                     >
                                       remover linha

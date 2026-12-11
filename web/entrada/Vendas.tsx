@@ -2,8 +2,10 @@ import { Fragment, useState } from 'react';
 import type { LinhaVenda, MapaMensal, PlanoPagamento, Velocidade } from '../../src/motor/tipos';
 import type { ResultadoLinha } from '../../src/motor/vendas';
 import { moeda, pct } from '../formato';
-import { Campo, Escolha, Grade, Lista, MapaMes, Num, NumInput, Pct, Secao, Texto } from '../ui';
+import { Campo, Escolha, Grade, Lista, Num, NumInput, Pct, Secao, Texto } from '../ui';
+import { TabelaMeses } from '../v2/TabelaMeses';
 import { novoId, type PropsAba } from './comum';
+import { confirmar, pedirTexto } from '../v2/dialogo';
 
 export const planoPadrao = (): PlanoPagamento => ({
   sinalPct: 0.2,
@@ -107,7 +109,7 @@ function EditorPlano({ p, onChange }: { p: PlanoPagamento; onChange: (p: PlanoPa
           )}
         </Grade>
         <Campo rotulo="Balões (mês do fluxo e % do valor)">
-          <MapaMes
+          <TabelaMeses
             valor={baloesMapa}
             percentual
             mesBase=""
@@ -128,10 +130,10 @@ function EditorVelocidade({ v, onChange, mesBase }: { v: Velocidade; onChange: (
   return (
     <div className="duas">
       <Campo rotulo="Vendas (% das unidades da linha)">
-        <MapaMes valor={v.vendasPct} percentual mesBase={mesBase} onChange={(m) => onChange({ ...v, vendasPct: m })} />
+        <TabelaMeses valor={v.vendasPct} percentual mesBase={mesBase} onChange={(m) => onChange({ ...v, vendasPct: m })} />
       </Campo>
       <Campo rotulo="Distratos (% das unidades da linha)">
-        <MapaMes valor={v.distratosPct} percentual mesBase={mesBase} onChange={(m) => onChange({ ...v, distratosPct: m })} />
+        <TabelaMeses valor={v.distratosPct} percentual mesBase={mesBase} onChange={(m) => onChange({ ...v, distratosPct: m })} />
       </Campo>
     </div>
   );
@@ -304,10 +306,11 @@ export function Vendas({ e, set, r }: PropsAba) {
                         title="Remover"
                         onClick={(ev) => {
                           ev.stopPropagation();
-                          if (confirm(`Remover a linha "${l.nome}"?`)) {
+                          void confirmar(`Remover a linha "${l.nome}"?`, { confirmar: 'Remover', perigo: true, texto: 'Dá para desfazer com Ctrl+Z.' }).then((ok) => {
+                            if (!ok) return;
                             set((d) => void d.vendas.linhas.splice(i, 1));
                             setAberta(null);
-                          }
+                          });
                         }}
                       >
                         ×
@@ -388,8 +391,8 @@ export function VendasExtras({ e, set }: PropsAba) {
         ))}
         <button
           className="botao leve"
-          onClick={() => {
-            const nome = prompt('Nome do plano (ex.: 30/70)');
+          onClick={async () => {
+            const nome = await pedirTexto({ titulo: 'Novo plano no catálogo', rotulo: 'Nome do plano', dica: 'Ex.: 30/70', confirmar: 'Criar' });
             if (nome) set((d) => void (((d.catalogos ??= {}).planos ??= {})[nome] = planoPadrao()));
           }}
         >
@@ -423,8 +426,8 @@ export function VendasExtras({ e, set }: PropsAba) {
         ))}
         <button
           className="botao leve"
-          onClick={() => {
-            const nome = prompt('Nome da velocidade (ex.: lançamento em 6 meses)');
+          onClick={async () => {
+            const nome = await pedirTexto({ titulo: 'Nova velocidade no catálogo', rotulo: 'Nome da velocidade', dica: 'Ex.: lançamento em 6 meses', confirmar: 'Criar' });
             if (nome) set((d) => void (((d.catalogos ??= {}).velocidades ??= {})[nome] = { vendasPct: {}, distratosPct: {} }));
           }}
         >
@@ -446,7 +449,7 @@ export function VendasExtras({ e, set }: PropsAba) {
                 <Pct rotulo="Desconto" valor={p.desconto} onChange={(v) => setP({ ...p, desconto: v })} />
               </Grade>
               <Campo rotulo="Recebimento (% do valor com desconto)">
-                <MapaMes valor={p.recebimento} percentual mesBase={e.mesBase} onChange={(m) => setP({ ...p, recebimento: m })} />
+                <TabelaMeses valor={p.recebimento} percentual mesBase={e.mesBase} onChange={(m) => setP({ ...p, recebimento: m })} />
               </Campo>
             </>
           )}

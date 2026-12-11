@@ -51,7 +51,8 @@ create table if not exists estudo_versoes (
   dados jsonb not null,
   criado_em timestamptz not null default now(),
   primary key (estudo_id, versao)
-);`;
+);
+alter table estudo_versoes add column if not exists rotulo text;`;
 
 const hash = (s: string) => createHash('sha256').update(s).digest();
 const senhaConfere = (s: string) => timingSafeEqual(hash(s), hash(APP_SENHA));
@@ -145,7 +146,7 @@ app.post<{ Body: { dados: unknown } }>('/api/estudos', async (req, res) => {
   }
 });
 
-app.put<{ Params: { id: string }; Body: { dados: unknown; versao: number } }>('/api/estudos/:id', async (req, res) => {
+app.put<{ Params: { id: string }; Body: { dados: unknown; versao: number; marco?: string } }>('/api/estudos/:id', async (req, res) => {
   const e = validar(req.body?.dados, res);
   if (!e) return;
   const c = await pool.connect();
@@ -158,14 +159,20 @@ app.put<{ Params: { id: string }; Body: { dados: unknown; versao: number } }>('/
     }
     if (atual.rows[0].versao !== req.body.versao) {
       await c.query('rollback');
-      return res.code(409).send({ erro: `O estudo foi salvo em outro lugar (versão ${atual.rows[0].versao}). Exporte o seu, reabra e compare.` });
+      return res.code(409).send({ erro: `O estudo foi salvo em outro lugar (no servidor está a versão ${atual.rows[0].versao}).` });
     }
     const v = atual.rows[0].versao + 1;
     const r = await c.query(
       'update estudos set nome = $2, versao = $3, dados = $4, atualizado_em = now() where id = $1 returning id, nome, versao, atualizado_em, dados',
       [req.params.id, e.nome, v, e],
     );
-    await c.query('insert into estudo_versoes (estudo_id, versao, nome, dados) values ($1, $2, $3, $4)', [req.params.id, v, e.nome, e]);
+    // Salvamento automático: o histórico guarda um retrato no máximo a cada 15 minutos,
+    // ou sempre que o usuário marca uma versão com nome.
+    const marco = typeof req.body.marco === 'string' && req.body.marco.trim() ? req.body.marco.trim().slice(0, 120) : null;
+    const ultimo = await c.query('select max(criado_em) as t from estudo_versoes where estudo_id = $1', [req.params.id]);
+    const antigo = !ultimo.rows[0]?.t || Date.now() - new Date(ultimo.rows[0].t).getTime() > 15 * 60 * 1000;
+    if (marco || antigo)
+      await c.query('insert into estudo_versoes (estudo_id, versao, nome, dados, rotulo) values ($1, $2, $3, $4, $5)', [req.params.id, v, e.nome, e, marco]);
     await c.query('commit');
     return linha(r.rows[0]);
   } catch (x) {
@@ -182,8 +189,8 @@ app.delete<{ Params: { id: string } }>('/api/estudos/:id', async (req, res) => {
 });
 
 app.get<{ Params: { id: string } }>('/api/estudos/:id/versoes', async (req) => {
-  const r = await pool.query('select versao, nome, criado_em from estudo_versoes where estudo_id = $1 order by versao desc', [req.params.id]);
-  return r.rows.map((x) => ({ versao: x.versao, nome: x.nome, criadoEm: x.criado_em }));
+  const r = await pool.query('select versao, nome, rotulo, criado_em from estudo_versoes where estudo_id = $1 order by versao desc', [req.params.id]);
+  return r.rows.map((x) => ({ versao: x.versao, nome: x.nome, rotulo: x.rotulo ?? undefined, criadoEm: x.criado_em }));
 });
 
 app.get<{ Params: { id: string; v: string } }>('/api/estudos/:id/versoes/:v', async (req, res) => {

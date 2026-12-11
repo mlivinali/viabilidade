@@ -1,6 +1,7 @@
 import type { BaseVgv, ComissaoExtra, TaxaIncorporacao } from '../../src/motor/tipos';
 import { moeda } from '../formato';
-import { Campo, Escolha, Grade, Lista, MapaMes, Num, NumInput, Pct, Secao, Texto } from '../ui';
+import { Campo, Escolha, Grade, Lista, Num, NumInput, Pct, Secao, Texto } from '../ui';
+import { TabelaMeses } from '../v2/TabelaMeses';
 import type { PropsAba } from './comum';
 
 const bases: [BaseVgv, string][] = [
@@ -26,7 +27,7 @@ export function Despesas({ e, set, r }: PropsAba) {
           )}
         </Grade>
         <Campo rotulo="Distribuição da verba (deve somar 100%)">
-          <MapaMes valor={d0.marketingDistribuicao} percentual mesBase={e.mesBase} onChange={(m) => sd((x) => void (x.marketingDistribuicao = m))} />
+          <TabelaMeses valor={d0.marketingDistribuicao} percentual mesBase={e.mesBase} onChange={(m) => sd((x) => void (x.marketingDistribuicao = m))} />
         </Campo>
       </Secao>
 
@@ -65,7 +66,7 @@ export function Despesas({ e, set, r }: PropsAba) {
                 {'pct' in c && <Pct rotulo="Percentual" valor={c.pct} onChange={(v) => setC({ ...c, pct: v })} />}
                 {c.forma === 'INTEGRAL' && <Num rotulo="Defasagem" sufixo="meses" valor={c.deslocamentoMeses} onChange={(v) => setC({ ...c, deslocamentoMeses: v })} />}
               </Grade>
-              {c.forma === 'LIVRE' && <MapaMes valor={c.lancamentos} mesBase={e.mesBase} onChange={(m) => setC({ ...c, lancamentos: m })} />}
+              {c.forma === 'LIVRE' && <TabelaMeses valor={c.lancamentos} mesBase={e.mesBase} onChange={(m) => setC({ ...c, lancamentos: m })} />}
               {r?.despesas.comissaoPorOrigem[c.nome] !== undefined && <p className="resumo">Total {moeda(r.despesas.comissaoPorOrigem[c.nome])}</p>}
             </>
           )}

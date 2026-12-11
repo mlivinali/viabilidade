@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { calcular, type Resultado } from '../src/motor/calcular';
 import { migrar } from '../src/motor/migrar';
 import type { Estudo } from '../src/motor/tipos';
 import { importarEveV3 } from '../src/importar/eveV3';
-import { api, NaoAutenticado, type ItemLista, type Versao } from './api';
+import { api, ErroHttp, NaoAutenticado, type ItemLista, type Versao } from './api';
 import { Capital } from './entrada/Capital';
 import { Despesas } from './entrada/Despesas';
 import { Obra } from './entrada/Obra';
@@ -19,12 +19,25 @@ import { VendasEtapa } from './v2/VendasEtapa';
 import { VisaoGeral } from './v2/VisaoGeral';
 import { DatasEtapa } from './v2/DatasEtapa';
 import demoIcone from './v2/demo-icone.json';
+import { confirmar, HospedeDialogo, pedirTexto } from './v2/dialogo';
 import './v2/estilo-v2.css';
 
 /** Protótipo publicado sem servidor: abre o ÍCONE e desliga salvar. */
 const DEMO = import.meta.env.VITE_DEMO === '1';
 
 
+
+type Salvamento = { estado: 'salvo' | 'pendente' | 'salvando' | 'erro' | 'conflito'; em?: Date; erro?: string };
+
+const hora = (d: Date) => d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+function textoSalvamento(s: Salvamento, novo: boolean): string {
+  if (s.estado === 'salvando') return 'salvando…';
+  if (s.estado === 'pendente') return novo ? 'será salvo em instantes' : 'alterações sendo salvas…';
+  if (s.estado === 'erro') return 'não foi possível salvar';
+  if (s.estado === 'conflito') return 'alterado em outro lugar';
+  return s.em ? `salvo às ${hora(s.em)}` : 'salvo';
+}
 
 interface Aberto {
   id: string | null;
@@ -70,8 +83,15 @@ function lerArquivo(texto: string, nomeArquivo: string): Estudo {
 export function App() {
   const [autenticado, setAutenticado] = useState<boolean | null>(DEMO ? true : null);
   const [lista, setLista] = useState<ItemLista[]>([]);
-  const [aberto, setAberto] = useState<Aberto | null>(DEMO ? { id: null, versao: 0, estudo: migrar(structuredClone(demoIcone)) } : null);
+  const [aberto, setAbertoEstado] = useState<Aberto | null>(DEMO ? { id: null, versao: 0, estudo: migrar(structuredClone(demoIcone)) } : null);
+  // Cópia sempre atual do estudo aberto, para o salvamento automático e o desfazer não lerem estado velho.
+  const abertoRef = useRef<Aberto | null>(aberto);
+  const setAberto = useCallback((n: Aberto | null) => {
+    abertoRef.current = n;
+    setAbertoEstado(n);
+  }, []);
   const [sujo, setSujo] = useState(false);
+  const [salvamento, setSalvamento] = useState<Salvamento>({ estado: 'salvo' });
   const [aba, setAba] = useState<IdEtapa | 'json'>('visao');
   const ir = (id: IdEtapa | 'json') => {
     setAba(id);
@@ -100,7 +120,7 @@ export function App() {
 
   useEffect(() => {
     const aviso = (ev: BeforeUnloadEvent) => {
-      if (sujo) ev.preventDefault();
+      if (sujo && !DEMO) ev.preventDefault();
     };
     window.addEventListener('beforeunload', aviso);
     return () => window.removeEventListener('beforeunload', aviso);
@@ -115,70 +135,176 @@ export function App() {
     }
   }, [aberto]);
 
-  const set = useCallback((f: (d: Estudo) => void) => {
-    setAberto((a) => {
-      if (!a) return a;
+  // ---- Desfazer / refazer -------------------------------------------------
+  // Edições seguidas em menos de 1 s (digitação) viram um passo só.
+  const pilhaDesfazer = useRef<Estudo[]>([]);
+  const pilhaRefazer = useRef<Estudo[]>([]);
+  const ultimaEdicao = useRef(0);
+  const [, setPilhas] = useState(0);
+  const limparPilhas = () => {
+    pilhaDesfazer.current = [];
+    pilhaRefazer.current = [];
+    setPilhas((x) => x + 1);
+  };
+
+  const set = useCallback(
+    (f: (d: Estudo) => void) => {
+      const a = abertoRef.current;
+      if (!a) return;
       const d = structuredClone(a.estudo);
       f(d);
-      return { ...a, estudo: d };
-    });
-    setSujo(true);
-  }, []);
+      const agora = Date.now();
+      if (agora - ultimaEdicao.current > 1000) {
+        pilhaDesfazer.current.push(a.estudo);
+        if (pilhaDesfazer.current.length > 200) pilhaDesfazer.current.shift();
+      }
+      ultimaEdicao.current = agora;
+      pilhaRefazer.current = [];
+      setPilhas((x) => x + 1);
+      setAberto({ ...a, estudo: d });
+      setSujo(true);
+      setSalvamento((s) => (s.estado === 'salvo' ? { ...s, estado: 'pendente' } : s));
+    },
+    [setAberto],
+  );
 
-  const podeTrocar = () => !sujo || confirm('Há alterações não salvas. Descartar?');
+  const passo = useCallback(
+    (de: React.MutableRefObject<Estudo[]>, para: React.MutableRefObject<Estudo[]>) => {
+      const a = abertoRef.current;
+      const anterior = de.current.pop();
+      if (!a || !anterior) return;
+      para.current.push(a.estudo);
+      ultimaEdicao.current = 0;
+      setPilhas((x) => x + 1);
+      setAberto({ ...a, estudo: anterior });
+      setSujo(true);
+    },
+    [setAberto],
+  );
+  const desfazer = useCallback(() => passo(pilhaDesfazer, pilhaRefazer), [passo]);
+  const refazer = useCallback(() => passo(pilhaRefazer, pilhaDesfazer), [passo]);
+
+  // ---- Salvamento automático -------------------------------------------------
+  const emVoo = useRef<Promise<void> | null>(null);
+  const salvarAgora = useCallback(
+    async (marco?: string): Promise<boolean> => {
+      if (DEMO) return true;
+      while (emVoo.current) await emVoo.current;
+      const a = abertoRef.current;
+      if (!a) return true;
+      const enviado = a.estudo;
+      let ok = true;
+      setSalvamento((s) => ({ ...s, estado: 'salvando' }));
+      const p = (async () => {
+        try {
+          const s = a.id ? await api.salvar(a.id, a.versao, enviado, marco) : await api.criar(enviado);
+          const atual = abertoRef.current;
+          if (atual) setAberto({ ...atual, id: s.id, versao: s.versao });
+          const mudouDepois = abertoRef.current?.estudo !== enviado;
+          setSujo(mudouDepois);
+          setSalvamento({ estado: mudouDepois ? 'pendente' : 'salvo', em: new Date() });
+          recarregarLista();
+        } catch (e) {
+          ok = false;
+          if (e instanceof NaoAutenticado) setAutenticado(false);
+          else if (e instanceof ErroHttp && e.status === 409) setSalvamento({ estado: 'conflito', erro: e.message });
+          else setSalvamento({ estado: 'erro', erro: e instanceof Error ? e.message : String(e) });
+        }
+      })();
+      emVoo.current = p;
+      await p;
+      emVoo.current = null;
+      return ok;
+    },
+    [recarregarLista, setAberto],
+  );
+
+  useEffect(() => {
+    if (DEMO || !sujo || !aberto) return;
+    if (salvamento.estado === 'conflito' || salvamento.estado === 'erro') return;
+    const t = setTimeout(() => void salvarAgora(), 1500);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [aberto?.estudo, sujo, salvamento.estado]);
+
+  /** Antes de trocar de estudo: grava o que falta; se não der, pergunta se descarta. */
+  const podeTrocar = async () => {
+    if (DEMO || !sujo) return true;
+    if (salvamento.estado !== 'conflito' && (await salvarAgora())) return true;
+    return confirmar('As últimas alterações não foram gravadas', {
+      texto: 'Não foi possível salvar este estudo agora. Se continuar, as alterações desde o último salvamento serão perdidas. Para não perder, cancele e use Exportar.',
+      confirmar: 'Descartar e continuar',
+      perigo: true,
+    });
+  };
+
+  const carregar = (n: Aberto, sujoInicial: boolean) => {
+    setAberto(n);
+    setSujo(sujoInicial);
+    setSalvamento({ estado: sujoInicial ? 'pendente' : 'salvo' });
+    setVersoes(null);
+    limparPilhas();
+  };
 
   const abrir = async (id: string) => {
-    if (!podeTrocar()) return;
+    if (!(await podeTrocar())) return;
     try {
       const s = await api.abrir(id);
-      setAberto({ id: s.id, versao: s.versao, estudo: migrar(s.dados) });
-      setSujo(false);
-      setVersoes(null);
+      carregar({ id: s.id, versao: s.versao, estudo: migrar(s.dados) }, false);
     } catch (e) {
       tratar(e);
     }
   };
 
-  const salvar = useCallback(async () => {
+  const marcarVersao = async () => {
     if (!aberto) return;
     if (DEMO) {
       setMsg({ tipo: 'ok', texto: 'Protótipo: salvar está desligado. As alterações valem só nesta tela.' });
       return;
     }
-    try {
-      const s = aberto.id ? await api.salvar(aberto.id, aberto.versao, aberto.estudo) : await api.criar(aberto.estudo);
-      setAberto((a) => (a ? { ...a, id: s.id, versao: s.versao } : a));
-      setSujo(false);
-      setVersoes(null);
-      setMsg({ tipo: 'ok', texto: `Salvo (versão ${s.versao}).` });
-      recarregarLista();
-    } catch (e) {
-      tratar(e);
-    }
-  }, [aberto, recarregarLista, tratar]);
+    const rotulo = await pedirTexto({
+      titulo: 'Marcar versão',
+      texto: 'O estudo já é salvo sozinho. Marcar uma versão guarda um retrato com nome, para voltar ou comparar depois.',
+      rotulo: 'Nome da versão',
+      dica: 'Ex.: "Apresentado ao sócio", "Antes de mudar o preço"',
+      confirmar: 'Marcar',
+    });
+    if (!rotulo) return;
+    if (await salvarAgora(rotulo)) setMsg({ tipo: 'ok', texto: `Versão "${rotulo}" marcada.` });
+  };
 
   useEffect(() => {
     const atalho = (ev: KeyboardEvent) => {
-      if ((ev.ctrlKey || ev.metaKey) && ev.key === 's') {
+      if (!(ev.ctrlKey || ev.metaKey)) return;
+      const k = ev.key.toLowerCase();
+      if (k === 's') {
         ev.preventDefault();
-        void salvar();
+        void salvarAgora();
+        return;
+      }
+      if ((ev.target as HTMLElement)?.tagName === 'TEXTAREA') return;
+      if (k === 'z' && !ev.shiftKey) {
+        ev.preventDefault();
+        desfazer();
+      } else if (k === 'y' || (k === 'z' && ev.shiftKey)) {
+        ev.preventDefault();
+        refazer();
       }
     };
     window.addEventListener('keydown', atalho);
     return () => window.removeEventListener('keydown', atalho);
-  }, [salvar]);
+  }, [salvarAgora, desfazer, refazer]);
 
-  const novo = () => {
-    if (!podeTrocar()) return;
+  const novo = async () => {
+    if (!(await podeTrocar())) return;
     const e = migrar(structuredClone(modelo));
     e.nome = 'Novo estudo';
-    setAberto({ id: null, versao: 0, estudo: e });
-    setSujo(true);
+    carregar({ id: null, versao: 0, estudo: e }, true);
     setAba('datas');
   };
 
-  const importar = () => {
-    if (!podeTrocar()) return;
+  const importar = async () => {
+    if (!(await podeTrocar())) return;
     const inp = document.createElement('input');
     inp.type = 'file';
     inp.accept = '.json,application/json';
@@ -187,10 +313,9 @@ export function App() {
       if (!f) return;
       try {
         const e = lerArquivo(await f.text(), f.name);
-        setAberto({ id: null, versao: 0, estudo: e });
-        setSujo(true);
+        carregar({ id: null, versao: 0, estudo: e }, true);
         setAba('visao');
-        setMsg({ tipo: 'ok', texto: 'Importado. Confira e salve.' });
+        setMsg({ tipo: 'ok', texto: 'Importado e salvo como estudo novo. Confira as etapas.' });
       } catch (e) {
         tratar(e);
       }
@@ -206,10 +331,43 @@ export function App() {
     a.click();
   };
 
-  const duplicar = () => {
+  const duplicar = async () => {
     if (!aberto) return;
-    setAberto({ id: null, versao: 0, estudo: { ...structuredClone(aberto.estudo), nome: `${aberto.estudo.nome} (cópia)` } });
-    setSujo(true);
+    // Em conflito, a cópia é justamente o jeito de não perder o que está na tela.
+    if (salvamento.estado !== 'conflito' && !(await podeTrocar())) return;
+    carregar({ id: null, versao: 0, estudo: { ...structuredClone(aberto.estudo), nome: `${aberto.estudo.nome} (cópia)` } }, true);
+    setMsg({ tipo: 'ok', texto: 'Cópia criada e salva como estudo novo. O original não muda.' });
+  };
+
+  const recarregarDoServidor = async () => {
+    if (!aberto?.id) return;
+    try {
+      const s = await api.abrir(aberto.id);
+      carregar({ id: s.id, versao: s.versao, estudo: migrar(s.dados) }, false);
+    } catch (e) {
+      tratar(e);
+    }
+  };
+
+  const restaurar = async (v: Versao) => {
+    if (!aberto?.id) return;
+    const ok = await confirmar(`Voltar o estudo para a versão ${v.rotulo ? `"${v.rotulo}"` : v.versao}?`, {
+      texto: 'O conteúdo atual é guardado antes no histórico como "Antes de restaurar", então dá para voltar atrás.',
+      confirmar: 'Restaurar',
+    });
+    if (!ok) return;
+    try {
+      if (!(await salvarAgora(`Antes de restaurar a versão ${v.versao}`))) return;
+      const x = await api.versao(aberto.id, v.versao);
+      set((d) => {
+        for (const k of Object.keys(d)) delete (d as unknown as Record<string, unknown>)[k];
+        Object.assign(d, migrar(x.dados));
+      });
+      setVersoes(null);
+      setMsg({ tipo: 'ok', texto: `Estudo restaurado para a versão ${v.versao}.` });
+    } catch (e) {
+      tratar(e);
+    }
   };
 
   if (autenticado === false) return <Entrar onOk={recarregarLista} />;
@@ -234,8 +392,9 @@ export function App() {
             <span>
               {[e.local, e.responsavel].filter(Boolean).join(' · ')}
               {(e.local || e.responsavel) && ' · '}
-              {DEMO ? 'protótipo · dados do ÍCONE' : aberto.id ? `versão ${aberto.versao}` : 'não salvo'}
-              {!DEMO && sujo && ' · alterações não salvas'}
+              {DEMO ? 'protótipo · dados do ÍCONE · alterações valem só nesta tela' : (
+                <span className={`salvamento ${salvamento.estado}`}>{textoSalvamento(salvamento, !aberto.id)}</span>
+              )}
             </span>
           </div>
         ) : (
@@ -244,10 +403,16 @@ export function App() {
         <div className="barra-acoes">
           {aberto && (
             <>
-              <button className="barra-botao primario" onClick={salvar} disabled={!DEMO && !sujo} title="Ctrl+S">
-                Salvar
+              <button className="barra-botao" onClick={desfazer} disabled={!pilhaDesfazer.current.length} title="Desfazer (Ctrl+Z)">
+                ↶ Desfazer
               </button>
-              <button className="barra-botao" onClick={duplicar}>
+              <button className="barra-botao" onClick={refazer} disabled={!pilhaRefazer.current.length} title="Refazer (Ctrl+Y)">
+                ↷ Refazer
+              </button>
+              <button className="barra-botao" onClick={marcarVersao} title="Guarda um retrato do estudo com nome">
+                Marcar versão
+              </button>
+              <button className="barra-botao" onClick={() => void duplicar()}>
                 Duplicar
               </button>
               <button className="barra-botao" onClick={exportar}>
@@ -255,7 +420,7 @@ export function App() {
               </button>
               {aberto.id && (
                 <button className="barra-botao" onClick={() => api.versoes(aberto.id!).then(setVersoes).catch(tratar)}>
-                  Versões
+                  Histórico
                 </button>
               )}
             </>
@@ -280,10 +445,10 @@ export function App() {
               ))}
             </select>
             <div>
-              <Botao tipo="leve" onClick={novo}>
+              <Botao tipo="leve" onClick={() => void novo()}>
                 + novo
               </Botao>
-              <Botao tipo="leve" onClick={importar}>
+              <Botao tipo="leve" onClick={() => void importar()}>
                 importar
               </Botao>
             </div>
@@ -320,32 +485,50 @@ export function App() {
             {msg.texto} <span className="cinza">(fechar)</span>
           </div>
         )}
+        {salvamento.estado === 'conflito' && (
+          <div className="aviso erro">
+            <b>Este estudo foi alterado em outro lugar</b> (outra aba ou outro computador), por isso o salvamento automático parou. {salvamento.erro}
+            <div className="aviso-acoes">
+              <Botao onClick={recarregarDoServidor}>Abrir a versão do servidor (descarta o que está nesta tela)</Botao>
+              <Botao onClick={duplicar}>Guardar o desta tela como cópia</Botao>
+            </div>
+          </div>
+        )}
+        {salvamento.estado === 'erro' && (
+          <div className="aviso erro">
+            Não foi possível salvar: {salvamento.erro}
+            <div className="aviso-acoes">
+              <Botao onClick={() => void salvarAgora()}>Tentar de novo</Botao>
+              <Botao onClick={exportar}>Exportar arquivo por segurança</Botao>
+            </div>
+          </div>
+        )}
         {versoes && aberto && (
           <div className="versoes">
-            <b>Versões salvas</b> (abrir uma versão antiga carrega o conteúdo dela; salvar cria uma nova versão)
-            <ul>
-              {versoes.map((v) => (
-                <li key={v.versao}>
-                  <button
-                    className="link"
-                    onClick={() =>
-                      api
-                        .versao(aberto.id!, v.versao)
-                        .then((x) => {
-                          if (!podeTrocar()) return;
-                          setAberto({ ...aberto, estudo: migrar(x.dados) });
-                          setSujo(v.versao !== aberto.versao);
-                          setVersoes(null);
-                        })
-                        .catch(tratar)
-                    }
-                  >
-                    v{v.versao}
-                  </button>{' '}
-                  {new Date(v.criadoEm).toLocaleString('pt-BR')} · {v.nome}
-                </li>
-              ))}
-            </ul>
+            <b>Histórico do estudo</b>
+            <p className="nota">
+              O estudo é salvo sozinho a cada alteração. O histórico guarda um retrato a cada 15 minutos de trabalho e toda versão marcada com nome.
+            </p>
+            <table className="tabela-versoes">
+              <tbody>
+                {versoes.map((v) => (
+                  <tr key={v.versao} className={v.rotulo ? 'marcada' : ''}>
+                    <td>{new Date(v.criadoEm).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</td>
+                    <td>{v.rotulo ? <b>{v.rotulo}</b> : <span className="cinza">automático</span>}</td>
+                    <td className="cinza">nº {v.versao}</td>
+                    <td>
+                      {v.versao === aberto.versao ? (
+                        <span className="cinza">atual</span>
+                      ) : (
+                        <button className="link" onClick={() => void restaurar(v)}>
+                          restaurar
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
             <Botao tipo="leve" onClick={() => setVersoes(null)}>
               fechar
             </Botao>
@@ -385,6 +568,7 @@ export function App() {
         )}
       </main>
       {aberto && e && <Regua r={r} e={e} abrirRessalvas={() => ir('visao')} />}
+      <HospedeDialogo />
     </div>
   );
 }

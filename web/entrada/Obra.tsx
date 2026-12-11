@@ -1,6 +1,7 @@
 import type { Distribuicao, Verba } from '../../src/motor/tipos';
 import { decimal, moeda, pct, rotuloMes } from '../formato';
-import { Campo, Escolha, Grade, Lista, MapaMes, Moeda, Num, NumInput, NumOpc, Pct, Secao } from '../ui';
+import { Campo, Escolha, Grade, Lista, Moeda, Num, NumInput, NumOpc, Pct, Secao } from '../ui';
+import { TabelaMeses } from '../v2/TabelaMeses';
 import type { PropsAba } from './comum';
 
 export function Obra({ e, set, r }: PropsAba) {
@@ -210,7 +211,7 @@ export function Obra({ e, set, r }: PropsAba) {
           <Num rotulo="Manutenção: meses após a obra" valor={o.manutencaoMesesAposFim} onChange={(v) => so((x) => void (x.manutencaoMesesAposFim = v))} />
           <NumOpc rotulo="ou mês fixo" valor={o.manutencaoMes} onChange={(v) => so((x) => void (x.manutencaoMes = v))} />
         </Grade>
-        {o.taxaAdmManual && <MapaMes valor={o.taxaAdmManual} mesBase={e.mesBase} onChange={(v) => so((x) => void (x.taxaAdmManual = v))} />}
+        {o.taxaAdmManual && <TabelaMeses valor={o.taxaAdmManual} mesBase={e.mesBase} onChange={(v) => so((x) => void (x.taxaAdmManual = v))} />}
       </Secao>
     </>
   );

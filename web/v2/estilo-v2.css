@@ -300,3 +300,36 @@ details.ferramentas[open] > summary { margin-bottom: 14px; }
 .criterio-status.nao { background: var(--critico-fundo); color: var(--critico); }
 .criterio-status.neutro { background: var(--borda-2); color: var(--texto-2); }
 .tabela-criterios td { vertical-align: top; }
+
+/* ---- Diálogos dentro da tela ---- */
+.dialogo-fundo { position: fixed; inset: 0; background: rgba(31, 39, 73, 0.45); display: grid; place-items: center; z-index: 100; }
+.dialogo { background: #fff; border-radius: 10px; padding: 22px 24px 18px; width: min(460px, 92vw); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25); }
+.dialogo h3 { margin: 0 0 8px; color: #1F2749; font-size: 17px; }
+.dialogo p { margin: 0 0 12px; color: #4a5068; font-size: 14px; line-height: 1.45; }
+.dialogo-campo { display: grid; gap: 4px; margin-bottom: 14px; font-size: 13px; color: #4a5068; }
+.dialogo-campo input { font: inherit; font-size: 15px; padding: 8px 10px; border: 1px solid #c9cddb; border-radius: 6px; }
+.dialogo-campo small { color: #8a8fa3; }
+.dialogo-acoes { display: flex; justify-content: flex-end; gap: 8px; }
+.botao.perigo { background: #b3261e; color: #fff; border-color: #b3261e; }
+
+/* ---- Salvamento automático ---- */
+.salvamento.salvo { color: #b9c0d8; }
+.salvamento.salvando, .salvamento.pendente { color: #f0c9bc; }
+.salvamento.erro, .salvamento.conflito { color: #fff; background: #b3261e; padding: 1px 6px; border-radius: 4px; }
+.barra-botao:disabled { opacity: 0.4; cursor: default; }
+.aviso-acoes { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.tabela-versoes { border-collapse: collapse; margin: 8px 0 12px; font-size: 13px; }
+.tabela-versoes td { padding: 4px 12px 4px 0; border-bottom: 1px solid #eceef4; }
+.tabela-versoes tr.marcada td { background: #fbf1ed; }
+
+/* ---- Tabela de meses ---- */
+.tabmeses table { border-collapse: collapse; font-size: 13px; margin: 4px 0; }
+.tabmeses th { text-align: left; font-weight: 600; color: #6b7088; font-size: 12px; padding: 4px 10px 4px 0; border-bottom: 1px solid #dfe2ec; }
+.tabmeses td { padding: 2px 10px 2px 0; border-bottom: 1px solid #f0f1f6; vertical-align: middle; }
+.tabmeses th.dir, .tabmeses td.dir { text-align: right; }
+.tabmeses tfoot td { border-top: 1px solid #c9cddb; border-bottom: 0; padding-top: 6px; }
+.tabmeses td.acoes { white-space: nowrap; }
+.tabmeses td.acoes .link-v2 { font-size: 12px; margin-right: 6px; }
+.tabmeses .alerta { color: #b3261e; }
+.tabmeses-acoes { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 6px; font-size: 13px; }
+.tabmeses-acoes .sep { width: 1px; height: 18px; background: #dfe2ec; margin: 0 4px; }

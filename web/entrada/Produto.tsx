@@ -1,6 +1,7 @@
 import { decimal, inteiro, moeda } from '../formato';
 import { Botao, NumInput, Secao } from '../ui';
 import { novoId, type PropsAba } from './comum';
+import { confirmar } from '../v2/dialogo';
 
 export function Produto({ e, set, r }: PropsAba) {
   const m = r?.mix;
@@ -49,7 +50,7 @@ export function Produto({ e, set, r }: PropsAba) {
                   className="x"
                   title="Remover"
                   onClick={() => {
-                    if (confirm(`Remover a tipologia "${t.nome}"?`)) set((d) => void d.mix.splice(i, 1));
+                    void confirmar(`Remover a tipologia "${t.nome}"?`, { confirmar: 'Remover', perigo: true, texto: 'Dá para desfazer com Ctrl+Z.' }).then((ok) => ok && set((d) => void d.mix.splice(i, 1)));
                   }}
                 >
                   ×

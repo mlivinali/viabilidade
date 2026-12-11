@@ -1,6 +1,7 @@
 import type { FinanciamentoProducao } from '../../src/motor/tipos';
 import { moeda, pct } from '../formato';
-import { Campo, Escolha, Grade, Lista, MapaMes, Moeda, Num, NumOpc, Pct, Secao, Texto } from '../ui';
+import { Campo, Escolha, Grade, Lista, Moeda, Num, NumOpc, Pct, Secao, Texto } from '../ui';
+import { TabelaMeses } from '../v2/TabelaMeses';
 import type { PropsAba } from './comum';
 
 export function Capital({ e, set, r }: PropsAba) {
@@ -78,7 +79,7 @@ export function Capital({ e, set, r }: PropsAba) {
                   <Num rotulo="Parcelas" valor={i.nParcelas} onChange={(v) => setI({ ...i, nParcelas: v })} />
                 </Grade>
                 <Campo rotulo="Aportes (R$ por mês)">
-                  <MapaMes
+                  <TabelaMeses
                     valor={Object.fromEntries(i.aportes.map((a) => [a.mes, a.valor]))}
                     mesBase={e.mesBase}
                     onChange={(m) => setI({ ...i, aportes: Object.entries(m).map(([mes, valor]) => ({ mes: Number(mes), valor })) })}
