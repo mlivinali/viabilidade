@@ -200,3 +200,29 @@ export function rotuloMesLongo(mesBase: string, m: number): string {
   const nomes = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
   return `${nomes[t % 12]}/${Math.floor(t / 12)}`;
 }
+
+/**
+ * Campo do formulário v2: rótulo, ⓘ, dica de unidade, o controle e, embaixo, o valor que o sistema
+ * calcula a partir dele (ex.: % → R$). Campos só de leitura usam `calculado` sem `children`.
+ */
+export function CampoV2(props: { rotulo: string; dica?: string; ajuda?: ReactNode; children?: ReactNode; calculado?: ReactNode; largo?: boolean; leitura?: boolean }) {
+  return (
+    <div className={`campo-v2 ${props.largo ? 'largo' : ''} ${props.leitura ? 'leitura' : ''}`}>
+      <div className="campo-v2-rotulo">
+        <span>{props.rotulo}</span>
+        {props.ajuda && <Ajuda>{props.ajuda}</Ajuda>}
+        {props.dica && <small>{props.dica}</small>}
+      </div>
+      {props.children && <div className="campo-v2-controle">{props.children}</div>}
+      {props.calculado !== undefined && <div className="campo-v2-calc">{props.calculado}</div>}
+    </div>
+  );
+}
+
+export function GradeCampos({ children, colunas = 4 }: { children: ReactNode; colunas?: number }) {
+  return (
+    <div className="grade-campos" style={{ gridTemplateColumns: `repeat(${colunas}, minmax(0, 1fr))` }}>
+      {children}
+    </div>
+  );
+}

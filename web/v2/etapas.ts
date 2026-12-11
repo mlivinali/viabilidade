@@ -39,6 +39,7 @@ export const ETAPAS: Etapa[] = [
     titulo: 'Datas e critérios',
     pergunta: 'Quando o estudo começa e qual retorno mínimo o negócio precisa dar.',
     produz: (r) => `${r.fluxo.meses} meses`,
+    nova: true,
   },
   {
     id: 'mix',

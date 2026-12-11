@@ -6,7 +6,6 @@ import { importarEveV3 } from '../src/importar/eveV3';
 import { api, NaoAutenticado, type ItemLista, type Versao } from './api';
 import { Capital } from './entrada/Capital';
 import { Despesas } from './entrada/Despesas';
-import { Geral } from './entrada/Geral';
 import { Obra } from './entrada/Obra';
 import { Produto } from './entrada/Produto';
 import { Terrenos } from './entrada/Terrenos';
@@ -18,6 +17,7 @@ import { AvisoTelaAntiga, CabecalhoEtapa, NavEtapas, Regua } from './v2/moldura'
 import { ResultadoEtapa } from './v2/ResultadoEtapa';
 import { VendasEtapa } from './v2/VendasEtapa';
 import { VisaoGeral } from './v2/VisaoGeral';
+import { DatasEtapa } from './v2/DatasEtapa';
 import demoIcone from './v2/demo-icone.json';
 import './v2/estilo-v2.css';
 
@@ -232,6 +232,8 @@ export function App() {
           <div className="barra-estudo">
             <b>{e.nome}</b>
             <span>
+              {[e.local, e.responsavel].filter(Boolean).join(' · ')}
+              {(e.local || e.responsavel) && ' · '}
               {DEMO ? 'protótipo · dados do ÍCONE' : aberto.id ? `versão ${aberto.versao}` : 'não salvo'}
               {!DEMO && sujo && ' · alterações não salvas'}
             </span>
@@ -357,7 +359,7 @@ export function App() {
           <div className="folha">
             {calculo.erro && <div className="aviso erro">O estudo não pôde ser calculado: {calculo.erro}</div>}
             {aba === 'visao' && r && <VisaoGeral r={r} e={e} ir={ir} />}
-            {aba === 'datas' && antiga(<Geral e={e} set={set} r={r} />)}
+            {aba === 'datas' && <DatasEtapa e={e} set={set} r={r} ir={ir} />}
             {aba === 'mix' && antiga(<Produto e={e} set={set} r={r} />)}
             {aba === 'terreno' && antiga(<Terrenos e={e} set={set} r={r} />)}
             {aba === 'obra' && antiga(<Obra e={e} set={set} r={r} />)}

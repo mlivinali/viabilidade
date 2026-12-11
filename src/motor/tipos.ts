@@ -15,6 +15,10 @@ export type MapaMensal = Record<number, number>;
 export interface Estudo {
   versaoEsquema: typeof VERSAO_ESQUEMA;
   nome: string;
+  /** Identificação (só informativa, não entra no cálculo). */
+  local?: string;
+  responsavel?: string;
+  descricao?: string;
   /** Mês de referência no formato AAAA-MM. O mês 1 do fluxo é o seguinte. */
   mesBase: string;
   /** Horizonte mínimo em meses. O motor estende se houver movimento depois. */
