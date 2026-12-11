@@ -414,3 +414,21 @@ details.ferramentas[open] > summary { margin-bottom: 14px; }
 .quadro.investidor { margin-bottom: 12px; }
 .grafico-linhas { margin-top: 12px; }
 .grafico-linhas svg { width: 100%; height: auto; display: block; }
+/* ---- Fluxo de caixa ---- */
+.fluxo-v2-caixa { max-height: 70vh; overflow: auto; border: 1px solid #eceef4; border-radius: 6px; }
+.fluxo-v2 { font-size: 12.5px; border-collapse: separate; border-spacing: 0; }
+.fluxo-v2 th, .fluxo-v2 td { white-space: nowrap; padding: 5px 8px; font-variant-numeric: tabular-nums; }
+.fluxo-v2 thead th { position: sticky; top: 0; background: #fff; z-index: 2; }
+.fluxo-v2 .fixa { position: sticky; left: 0; background: #fff; z-index: 1; min-width: 260px; text-align: left; }
+.fluxo-v2 thead th.fixa { z-index: 3; }
+.fluxo-v2 td.fixa.filha { padding-left: 22px; color: #4a5068; }
+.fluxo-v2 tr.grupo-fluxo td { background: #f4f5f9; font-weight: 700; color: #1F2749; cursor: pointer; }
+.fluxo-v2 tr.total-fluxo td { font-weight: 700; border-top: 1px solid #c9cddb; background: #fbfbfd; }
+.fluxo-v2 tr.acumulado-fluxo td { font-weight: 700; background: #1F2749; color: #fff; }
+.fluxo-v2 tr.acumulado-fluxo td.neg { color: #f6b5a3; }
+.fluxo-v2 tr.memo td { color: #8a8fa3; font-style: italic; }
+.fluxo-v2 td.neg { color: #b3261e; }
+.fluxo-v2 td.total { font-weight: 600; border-right: 1px solid #eceef4; }
+.fluxo-v2 .pior { box-shadow: inset 2px 0 0 #DA795B, inset -2px 0 0 #DA795B; }
+.fluxo-v2 th.pior { color: #DA795B; }
+.bloco-acoes { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }

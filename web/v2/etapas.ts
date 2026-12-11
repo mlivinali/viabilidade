@@ -95,6 +95,7 @@ export const ETAPAS: Etapa[] = [
     titulo: 'Fluxo de caixa',
     pergunta: 'Entradas e saídas mês a mês, e quanto de caixa o negócio exige.',
     produz: (r) => `pior mês ${moeda(Math.abs(r.indicadores.exposicaoMaxima))}`,
+    nova: true,
   },
   {
     id: 'resultado',
